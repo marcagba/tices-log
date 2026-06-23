@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TICES Log</title>
+  <meta name="description" content="A minimalist TICES log for tracking Triggers, Images, Cognitions, Emotions and Sensations." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#new-entry">Skip to new entry</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1><span aria-hidden="true">🧩</span> TICES Log</h1>
+      <p class="tagline">Tracking Triggers, Images, Cognitions, Emotions &amp; Sensations.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-label="About the TICES log">
+      <p>
+        A TICES log helps you build awareness of triggers and bring back your
+        reflective stance. This is not about analysing or judging — it’s about
+        <strong>observing and tracking</strong>. Keep entries brief: just enough
+        to capture what you noticed. Everything stays on this device.
+      </p>
+    </section>
+
+    <section class="card form-card" aria-labelledby="form-heading">
+      <h2 id="form-heading">New entry</h2>
+      <form id="entry-form" novalidate>
+        <input type="hidden" id="entry-id" />
+
+        <div class="field">
+          <label for="f-datetime">When</label>
+          <input type="datetime-local" id="f-datetime" name="datetime" required />
+        </div>
+
+        <div class="field">
+          <label for="f-trigger"><span class="tag">T</span> Trigger</label>
+          <p class="hint">What happened? What set things off? (An event, thought, or internal feeling.)</p>
+          <textarea id="f-trigger" name="trigger" rows="2" placeholder="An email from my manager marked “urgent”"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-image"><span class="tag">I</span> Image</label>
+          <p class="hint">What image, memory, or snapshot flashed through your mind?</p>
+          <textarea id="f-image" name="image" rows="2" placeholder="Seeing their name in my inbox"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-cognition"><span class="tag">C</span> Cognition</label>
+          <p class="hint">What did you tell yourself? (e.g. “I can’t handle this,” “I’m not safe.”)</p>
+          <textarea id="f-cognition" name="cognition" rows="2" placeholder="“I must have done something wrong”"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-emotion"><span class="tag">E</span> Emotion</label>
+          <p class="hint">What feelings came up? (Sadness, fear, anger, guilt, etc.)</p>
+          <textarea id="f-emotion" name="emotion" rows="2" placeholder="Anxious, tense"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-sensation"><span class="tag">S</span> Sensation</label>
+          <p class="hint">What did you notice in your body? (Tight chest, frozen, buzzing, numb, etc.)</p>
+          <textarea id="f-sensation" name="sensation" rows="2" placeholder="Shoulders tight, heart racing"></textarea>
+        </div>
+
+        <details class="reflection">
+          <summary>Optional reflection</summary>
+          <div class="field">
+            <label for="f-window">Window of Tolerance</label>
+            <select id="f-window" name="window">
+              <option value="">—</option>
+              <option value="Within">Within my window</option>
+              <option value="Edge">At the edge</option>
+              <option value="Outside">Outside my window</option>
+              <option value="Unsure">Not sure</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-reflection">What helped you return?</label>
+            <p class="hint">Any grounding, breathing, or support that helped you recover.</p>
+            <textarea id="f-reflection" name="reflection" rows="2" placeholder="Five slow breaths, stepped outside for a moment"></textarea>
+          </div>
+        </details>
+
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="submit-btn">Save entry</button>
+          <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="toolbar" aria-label="Log actions">
+      <div class="toolbar-info">
+        <span id="entry-count" class="count">0 entries</span>
+      </div>
+      <div class="toolbar-actions">
+        <label for="search" class="visually-hidden">Search entries</label>
+        <input type="search" id="search" placeholder="Search…" autocomplete="off" />
+        <button type="button" class="btn" id="export-btn">Export .md</button>
+        <button type="button" class="btn" id="import-btn">Import .md</button>
+        <input type="file" id="import-input" accept=".md,.markdown,text/markdown,text/plain" hidden />
+        <button type="button" class="btn danger-ghost" id="clear-btn">Clear all</button>
+      </div>
+    </section>
+
+    <section id="entries" aria-live="polite" aria-label="Logged entries"></section>
+
+    <p id="empty-state" class="empty">
+      No entries yet. Note what’s happening when you notice a change in mood,
+      distress, or activation — try to fill it in soon after.
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        The TICES framework is a standard EMDR self-monitoring tool, adapted from
+        Shapiro’s <em>Eye Movement Desensitization and Reprocessing</em>. Sheet by
+        Ashley Russell, EMDR Therapist · emdrbristol.org.
+      </p>
+      <p class="note">Your log is stored only in this browser. Export regularly to keep a backup.</p>
+    </div>
+  </footer>
+
+  <template id="entry-template">
+    <article class="card entry">
+      <div class="entry-head">
+        <time class="entry-when"></time>
+        <div class="entry-controls">
+          <button type="button" class="icon-btn edit" title="Edit entry" aria-label="Edit entry">Edit</button>
+          <button type="button" class="icon-btn delete" title="Delete entry" aria-label="Delete entry">Delete</button>
+        </div>
+      </div>
+      <dl class="entry-body"></dl>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
