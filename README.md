@@ -1,2 +1,78 @@
-# tices-log
-A TICES logger
+# 🧩 TICES Log
+
+A minimalist, web-based **TICES log** for tracking Triggers, Images,
+Cognitions, Emotions and Sensations — a standard EMDR self-monitoring tool.
+Everything stays in your browser, and logs import/export as plain Markdown.
+
+> A TICES log helps you build awareness of triggers and bring back your
+> reflective stance. It’s not about analysing or judging — it’s about
+> observing and tracking. Keep entries brief: just enough to capture what
+> you noticed.
+
+## What is TICES?
+
+| | Field | Prompt |
+|---|---|---|
+| **T** | Trigger | What happened? What set things off? (An event, thought, or internal feeling.) |
+| **I** | Image | What image, memory, or snapshot flashed through your mind? |
+| **C** | Cognition | What did you tell yourself? (e.g. “I can’t handle this.”) |
+| **E** | Emotion | What feelings came up? (Sadness, fear, anger, guilt…) |
+| **S** | Sensation | What did you notice in your body? (Tight chest, frozen, buzzing…) |
+
+Each entry also has an optional reflection: where you were relative to your
+**Window of Tolerance**, and what helped you return to it.
+
+## Features
+
+- **Minimalist, distraction-free design** with light/dark support.
+- **Local-first:** entries are saved in your browser’s `localStorage`. Nothing
+  is sent anywhere.
+- **Add, edit, delete** entries, with a quick **search** across all fields.
+- **Export to Markdown** — a clean, readable `.md` file for backup or sharing.
+- **Import from Markdown** — restore a backup or merge logs; duplicates are
+  skipped automatically.
+
+## Running it
+
+No build step and no dependencies. Either:
+
+- **Open directly:** double-click `index.html`, or
+- **Serve locally** (recommended, so the browser treats it as a real origin):
+
+  ```sh
+  python3 -m http.server 8000
+  # then visit http://localhost:8000
+  ```
+
+It also deploys as-is to any static host (e.g. GitHub Pages — enable Pages on
+this repository and point it at the branch root).
+
+## Markdown format
+
+Exports look like this, and the same shape imports cleanly:
+
+```markdown
+# 🧩 TICES Log
+
+## 2026-06-23 14:30
+
+- **Trigger:** An email from my manager marked “urgent”
+- **Image:** Seeing their name in my inbox
+- **Cognition:** “I must have done something wrong”
+- **Emotion:** Anxious, tense
+- **Sensation:** Shoulders tight, heart racing
+- **Window of Tolerance:** Outside
+- **Reflection:** Took five slow breaths and stepped outside
+```
+
+Each entry is a `## ` heading with the date/time, followed by `- **Field:**`
+items. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
+
+## Credits
+
+The TICES framework is a standard EMDR self-monitoring tool, adapted from
+Shapiro’s *Eye Movement Desensitization and Reprocessing: Basic Principles,
+Protocols, and Procedures*. Original sheet by Ashley Russell, EMDR Therapist
+([emdrbristol.org](https://www.emdrbristol.org)).
+
+This app is a tracking aid, not a substitute for professional support.
