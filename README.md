@@ -4,6 +4,8 @@ A minimalist, web-based **TICES log** for tracking Triggers, Images,
 Cognitions, Emotions and Sensations — a standard EMDR self-monitoring tool.
 Everything stays in your browser, and logs import/export as plain Markdown.
 
+**Use it at [tices.marcagba.dev](https://tices.marcagba.dev)**, or install it on your phone from there.
+
 > A TICES log helps you build awareness of triggers and bring back your
 > reflective stance. It’s not about analysing or judging — it’s about
 > observing and tracking. Keep entries brief: just enough to capture what
@@ -69,9 +71,10 @@ them untouched):
 
 1. **Settings → Pages → Build and deployment:** *Deploy from a branch*,
    branch `main`, folder `/ (root)`.
-2. **Custom domain (optional):** add a `CNAME` file containing the domain, and
-   at your DNS provider point a subdomain to `<user>.github.io` with a `CNAME`
-   record. Then tick *Enforce HTTPS* (required for the offline app).
+2. **Custom domain:** the `CNAME` file holds the domain (`tices.marcagba.dev`).
+   Only *after* Pages is enabled, add a DNS `CNAME` record pointing that
+   subdomain to `<user>.github.io` (doing it before lets another GitHub account
+   claim the subdomain). Then tick *Enforce HTTPS* (required for the offline app).
 
 ## Markdown format
 
