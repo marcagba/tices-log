@@ -31,6 +31,8 @@ Each entry also has an optional reflection: where you were relative to your
 - **Export to Markdown** — a clean, readable `.md` file for backup or sharing.
 - **Import from Markdown** — restore a backup or merge logs; duplicates are
   skipped automatically.
+- **Installable & offline (PWA):** add it to your phone’s home screen or your
+  desktop, and it opens instantly, even with no connection.
 
 ## Running it
 
@@ -44,8 +46,32 @@ No build step and no dependencies. Either:
   # then visit http://localhost:8000
   ```
 
-It also deploys as-is to any static host (e.g. GitHub Pages — enable Pages on
-this repository and point it at the branch root).
+Offline mode and installing as an app need `http://localhost` or HTTPS; they
+are skipped when the file is opened directly.
+
+## Installing it as an app
+
+Once it’s hosted over HTTPS:
+
+- **iPhone / iPad (Safari):** Share → *Add to Home Screen*.
+- **Android (Chrome):** menu ⋮ → *Install app* (or *Add to Home screen*).
+- **Desktop (Chrome / Edge):** the install icon at the right of the address bar.
+
+The installed app works offline and updates itself: a new version is fetched in
+the background and used from the next launch. Installing also protects your
+entries from Safari’s rule of clearing storage for sites unused for 7 days. Still,
+export now and then — the browser’s storage is the only copy.
+
+## Deploying (GitHub Pages)
+
+It’s plain static files, so it deploys as-is (`.nojekyll` makes Pages serve
+them untouched):
+
+1. **Settings → Pages → Build and deployment:** *Deploy from a branch*,
+   branch `main`, folder `/ (root)`.
+2. **Custom domain (optional):** add a `CNAME` file containing the domain, and
+   at your DNS provider point a subdomain to `<user>.github.io` with a `CNAME`
+   record. Then tick *Enforce HTTPS* (required for the offline app).
 
 ## Markdown format
 
@@ -71,8 +97,8 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
 
 ## Privacy & security
 
-- Nothing leaves your device: the page makes no network requests, and a
-  Content-Security-Policy blocks any script or connection other than its own.
+- Nothing leaves your device: the only requests are for the app’s own files,
+  and a Content-Security-Policy blocks any other script or connection.
 - Everything you type, including imported files, is shown as plain text, never
   run as HTML, so a malicious `.md` file can’t execute code.
 - Entries are stored **unencrypted** in the browser’s storage. Anyone who can use
