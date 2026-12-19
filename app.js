@@ -62,6 +62,21 @@
     } catch (e) {
       alert("Could not save to this browser's storage. Your changes may not persist.");
     }
+    requestPersistence();
+  }
+
+  // Ask the browser not to evict the log under storage pressure (e.g. Safari
+  // clears data of sites unused for 7 days). Asked once, after the first save,
+  // so browsers that show a prompt do it at a meaningful moment.
+  var persistenceAsked = false;
+  function requestPersistence() {
+    if (persistenceAsked || !entries.length) return;
+    persistenceAsked = true;
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then(function (already) {
+        if (!already) return navigator.storage.persist();
+      }).catch(function () {});
+    }
   }
 
   function uid() {
@@ -403,4 +418,11 @@
   load();
   resetForm();
   render();
+
+  // Offline support / installable app (needs http(s); skipped for file://).
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
 })();
