@@ -274,6 +274,8 @@ select:focus {
   font-size: 0.85rem;
   color: var(--muted);
   white-space: nowrap;
+  align-self: start;
+  min-height: 1.55em;
 }
 .entry-body dd {
   margin: 0;

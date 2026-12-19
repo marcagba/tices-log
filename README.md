@@ -66,7 +66,21 @@ Exports look like this, and the same shape imports cleanly:
 ```
 
 Each entry is a `## ` heading with the date/time, followed by `- **Field:**`
-items. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
+items. A value that spans several lines continues on lines indented by two
+spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
+
+## Privacy & security
+
+- Nothing leaves your device: the page makes no network requests, and a
+  Content-Security-Policy blocks any script or connection other than its own.
+- Everything you type, including imported files, is shown as plain text, never
+  run as HTML, so a malicious `.md` file can’t execute code.
+- Entries are stored **unencrypted** in the browser’s storage. Anyone who can use
+  your browser profile (or a browser extension with access to the page) could
+  read them. The same goes for exported `.md` files, so keep those somewhere private.
+- Prefer opening it over `http://` (see above) or from a static host rather
+  than by double-clicking: some browsers give every local `file://` page the
+  same storage, so other local HTML files could read the log.
 
 ## Credits
 

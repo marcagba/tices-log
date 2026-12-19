@@ -17,7 +17,9 @@
     { key: "window", label: "Window of Tolerance", tag: null },
     { key: "reflection", label: "Reflection", tag: null }
   ];
-  var FIELD_BY_LABEL = {};
+  // Prototype-less map so labels like "constructor" or "__proto__" in an
+  // imported file never resolve to inherited Object properties.
+  var FIELD_BY_LABEL = Object.create(null);
   FIELDS.forEach(function (f) { FIELD_BY_LABEL[f.label.toLowerCase()] = f; });
 
   var entries = [];
@@ -38,11 +40,20 @@
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      entries = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(entries)) entries = [];
+      var parsed = raw ? JSON.parse(raw) : [];
+      entries = Array.isArray(parsed) ? parsed.map(sanitizeEntry).filter(Boolean) : [];
     } catch (e) {
       entries = [];
     }
+  }
+
+  // Keep only known keys as strings, so corrupted storage can't break rendering.
+  function sanitizeEntry(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var str = function (v) { return typeof v === "string" ? v : ""; };
+    var en = { id: str(raw.id) || uid(), datetime: str(raw.datetime) };
+    FIELDS.forEach(function (f) { en[f.key] = str(raw[f.key]); });
+    return en;
   }
 
   function save() {
@@ -227,9 +238,11 @@
     FIELDS.forEach(function (f) {
       var val = (en[f.key] || "").trim();
       if (!val) return;
-      // Collapse hard line breaks so the value stays on one Markdown list item.
-      var oneLine = val.replace(/\r?\n+/g, " / ");
-      lines.push("- **" + f.label + ":** " + oneLine);
+      // Extra lines become indented continuation lines of the same list item,
+      // which the importer reads back into the field (blank lines collapse).
+      var parts = val.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      lines.push("- **" + f.label + ":** " + parts[0]);
+      parts.slice(1).forEach(function (p) { lines.push("  " + p); });
     });
     lines.push("");
     return lines.join("\n");
@@ -284,7 +297,9 @@
       lastField = null;
     }
 
-    var fieldRe = /^\s*[-*]\s+\*\*([^:*]+):\*\*\s*(.*)$/;
+    // At most one leading space: indented lines are continuations, so a value
+    // line that happens to look like "- **Image:** …" can't start a new field.
+    var fieldRe = /^ ?[-*]\s+\*\*([^:*]+):\*\*\s*(.*)$/;
     var headingRe = /^##\s+(.+?)\s*$/;
 
     lines.forEach(function (line) {
@@ -300,6 +315,8 @@
         if (field) {
           current[field.key] = m[2].trim();
           lastField = field.key;
+        } else {
+          lastField = null; // don't fold an unknown field's lines into the previous one
         }
         return;
       }
@@ -347,7 +364,7 @@
       var key = (en.datetime || "") + "|" + (en.trigger || "");
       if (existingKeys[key]) return;
       existingKeys[key] = true;
-      entries.push(en);
+      entries.push(sanitizeEntry(en));
       added++;
     });
     save();
