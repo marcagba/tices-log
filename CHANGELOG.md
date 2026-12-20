@@ -26,12 +26,14 @@ merged into `main`.
   on, with a link to what's new. It shows once
   ([#12](https://github.com/marcagba/tices-log/issues/12)).
 - If a new version arrives while the app is open, a line offers to reload
-  now. Nothing reloads on its own, and an unsaved entry is kept as a draft
-  ([#12](https://github.com/marcagba/tices-log/issues/12)).
+  now. Nothing reloads on its own, and an unsaved entry is kept as a draft.
+  With the app open in several tabs, the others offer it too once one has
+  updated ([#12](https://github.com/marcagba/tices-log/issues/12)).
 - The installed app looks for a new version when it comes back to the
   foreground.
 - `tools/check-version.mjs` checks that every place holding the version
-  agrees; see "Releasing a version" in the README.
+  agrees, and that every file the app loads is available offline; see
+  "Releasing a version" in the README.
 
 ## [0.4.0] - 2026-12-20
 

@@ -134,8 +134,16 @@ mix files from two versions or never update:
   the footer link in `index.html`;
 - the latest `## [x.y.z] - date` heading in `CHANGELOG.md`.
 
-`node tools/check-version.mjs` checks all of them, and that every file the
-service worker caches exists. Run it before releasing.
+`node tools/check-version.mjs` checks all of them, that every file the
+service worker caches exists, and that every file the app loads (from
+`index.html`, `styles.css` and the manifest) is in the service worker's list
+under the exact URL it is requested with. Run it before releasing.
+
+Any change to the app's files needs a new version, even a refactor: an
+installed app only downloads files again when `VERSION` changes. Files listed
+without `?v=` (fonts, icons, the manifest) are cached by name, and the
+hosting's CDN can keep serving an old copy for a few minutes after a deploy,
+so give a changed one a new file name, or add `?v=` to it as for `styles.css`.
 
 ## Credits
 
