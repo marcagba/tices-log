@@ -340,6 +340,30 @@ select:focus-visible {
 }
 .notice.is-error { border-inline-start-color: var(--danger); }
 
+/* App updates ("Updated to…", "A new version is ready"), at the top of the
+   page so they're seen at launch, on a phone too. */
+.app-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0.5rem 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0.375rem;
+  background: var(--accent-soft);
+  font-size: var(--step--1);
+}
+.app-update[hidden] { display: none; }
+.app-update p { margin: 0; }
+.app-update-actions { display: flex; gap: 1rem; align-items: baseline; }
+.app-update a {
+  font-weight: 700;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
 /* --- Confirmation dialog ----------------------------------------------- */
 dialog.confirm {
   width: min(26rem, calc(100vw - 2rem));

@@ -63,8 +63,11 @@ Once it’s hosted over HTTPS:
 - **Android (Chrome):** menu ⋮ → *Install app* (or *Add to Home screen*).
 - **Desktop (Chrome / Edge):** the install icon at the right of the address bar.
 
-The installed app works offline and updates itself: a new version is fetched in
-the background and used from the next launch. Installing also protects your
+The installed app works offline and updates itself. A new version is downloaded
+in the background, all at once, and used from the next launch. If the app is
+open when it arrives, a line at the top offers to reload now; it never reloads
+on its own, and an unsaved entry is kept as a draft. After an update, a line
+says which version you're on, with a link to what's new. Installing also protects your
 entries from Safari’s rule of clearing storage for sites unused for 7 days. Still,
 export now and then — the browser’s storage is the only copy.
 
@@ -120,6 +123,19 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
 ## Changelog
 
 What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Releasing a version
+
+The version appears in a few places that must agree, or installed apps could
+mix files from two versions or never update:
+
+- `VERSION` in `sw.js` (it names the offline cache);
+- `data-version` on `<html>`, the `?v=` after `styles.css` and `app.js`, and
+  the footer link in `index.html`;
+- the latest `## [x.y.z] - date` heading in `CHANGELOG.md`.
+
+`node tools/check-version.js` checks all of them, and that every file the
+service worker caches exists. Run it before releasing.
 
 ## Credits
 

@@ -1,11 +1,12 @@
 /* TICES Log service worker: makes the app work offline.
  *
  * Each release is cached as a whole, under its own name. A new release is
- * downloaded completely (bypassing the browser's HTTP cache) before it takes
- * over, so a page never mixes files from two releases; it shows on the next
- * launch. Entries live in localStorage, never in this cache.
+ * downloaded completely (bypassing the browser's HTTP cache) before it can
+ * take over, so a page never mixes files from two releases. It then waits:
+ * it takes over on the next launch, or sooner if the person chooses
+ * "Reload" in the page. Entries live in localStorage, never in this cache.
  *
- * VERSION must match the ?v= in index.html and the footer; run
+ * VERSION must match index.html and the changelog; run
  * `node tools/check-version.js` before releasing. */
 var VERSION = "0.4.1";
 var CACHE = "tices-log-" + VERSION;
@@ -51,8 +52,14 @@ self.addEventListener("install", function (event) {
         return fresh(url).then(function (res) { return cache.put(url, res); });
       }));
       return Promise.all([page, files]);
-    }).then(function () { return self.skipWaiting(); })
+    })
   );
+});
+
+// The page asks the waiting release to take over when the person chooses
+// "Reload"; it never happens behind their back.
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", function (event) {

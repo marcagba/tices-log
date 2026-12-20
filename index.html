@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-version="0.4.1">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,7 +15,8 @@
   <meta name="theme-color" content="#edf0ee" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#151b1c" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-title" content="TICES" />
-  <link rel="stylesheet" href="styles.css" />
+  <!-- ?v= must match data-version above and VERSION in sw.js (tools/check-version.js). -->
+  <link rel="stylesheet" href="styles.css?v=0.4.1" />
 </head>
 <body>
   <a class="skip-link" href="#log-heading">Skip to your log</a>
@@ -27,6 +28,13 @@
   </header>
 
   <main class="wrap">
+    <!-- About app updates: "updated to…" after a new version, or "a new
+         version is ready" while the app is open. Filled in by app.js. -->
+    <div id="app-update" class="app-update" hidden>
+      <p class="app-update-text"></p>
+      <div class="app-update-actions"></div>
+    </div>
+
     <div class="intro">
       <p>
         Note what you noticed, soon after it happens: triggers, images,
@@ -168,7 +176,7 @@
         <em>Eye Movement Desensitization and Reprocessing</em>. Original sheet by
         Ashley Russell, EMDR therapist (emdrbristol.org).
       </p>
-      <p><a href="https://github.com/marcagba/tices-log/blob/main/CHANGELOG.md">What’s new in version 0.4.0</a></p>
+      <p><a href="https://github.com/marcagba/tices-log/blob/main/CHANGELOG.md">What’s new in version 0.4.1</a></p>
     </div>
   </footer>
 
@@ -199,6 +207,6 @@
     </li>
   </template>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=0.4.1"></script>
 </body>
 </html>
