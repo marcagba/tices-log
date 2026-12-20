@@ -73,15 +73,19 @@ export now and then — the browser’s storage is the only copy.
 
 ## Deploying (GitHub Pages)
 
-It’s plain static files, so it deploys as-is (`.nojekyll` makes Pages serve
-them untouched):
+It’s plain static files, deployed as-is by the Release workflow (see
+[Releasing a version](#releasing-a-version)): the site is the repository
+without `.github/` and `tools/`.
 
-1. **Settings → Pages → Build and deployment:** *Deploy from a branch*,
-   branch `main`, folder `/ (root)`.
-2. **Custom domain:** the `CNAME` file holds the domain (`tices.marcagba.dev`).
-   Only *after* Pages is enabled, add a DNS `CNAME` record pointing that
-   subdomain to `<user>.github.io` (doing it before lets another GitHub account
-   claim the subdomain). Then tick *Enforce HTTPS* (required for the offline app).
+1. **Settings → Pages → Build and deployment → Source:** *GitHub Actions*.
+   Merging into `main` then publishes nothing; the site changes only when the
+   Release workflow runs. (With *Deploy from a branch*, every merge into
+   `main` would go live.)
+2. **Custom domain:** `tices.marcagba.dev`, set in the same settings page (the
+   `CNAME` file records it too). Only *after* Pages is enabled, add a DNS
+   `CNAME` record pointing that subdomain to `<user>.github.io` (doing it
+   before lets another GitHub account claim the subdomain). Then tick
+   *Enforce HTTPS* (required for the offline app).
 
 ## Markdown format
 
@@ -125,6 +129,35 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
 What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Releasing a version
+
+Merging into `main` publishes nothing. Changes are listed under
+`## [Unreleased]` in the changelog as they are merged. To publish them:
+
+1. **Open a "Release X.Y.Z" pull request** that bumps the version (the places
+   are listed below) and turns `## [Unreleased]` into `## [X.Y.Z] - date`,
+   with a new empty `## [Unreleased]` above it and the compare links at the
+   bottom updated. Check it with:
+
+   ```sh
+   node tools/check-version.mjs X.Y.Z
+   node tools/release-notes.mjs X.Y.Z   # prints the release notes
+   ```
+2. **Merge it.**
+3. **Run the Release workflow:** *Actions → Release → Run workflow*, on
+   `main` (from a phone too, in the browser). It runs both checks, tags the
+   commit `vX.Y.Z`, deploys the site to GitHub Pages, and creates the GitHub
+   Release with that version's changelog section.
+
+If a step fails, run the workflow again: on the same commit, it picks up
+where it stopped and deploys that version again. If the fix needs a new
+commit after the tag was pushed, the workflow refuses that version (it is
+tagged on another commit): release the fix as the next version, or, if the
+broken version never went online, delete its tag
+(`git push origin :refs/tags/vX.Y.Z`) and run it again.
+
+This works only once Pages deploys through GitHub Actions (see
+[Deploying](#deploying-github-pages)). As long as Pages deploys from the
+`main` branch, every merge goes live, whatever the workflow does.
 
 The version appears in a few places that must agree, or installed apps could
 mix files from two versions or never update:
