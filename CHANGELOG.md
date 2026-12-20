@@ -9,6 +9,32 @@ merged into `main`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-20
+
+### Fixed
+
+- Right after a new version went online, the app could show a mix of the old
+  and new versions (for example the new page with the previous styles, which
+  hid the TICES line). Each version is now downloaded and cached as a whole,
+  and the page and its files carry the version number, so a page never mixes
+  files from two versions
+  ([#10](https://github.com/marcagba/tices-log/issues/10)).
+
+### Added
+
+- After an update, a line at the top of the page says which version you're
+  on, with a link to what's new. It shows once
+  ([#12](https://github.com/marcagba/tices-log/issues/12)).
+- If a new version arrives while the app is open, a line offers to reload
+  now. Nothing reloads on its own, and an unsaved entry is kept as a draft.
+  With the app open in several tabs, the others offer it too once one has
+  updated ([#12](https://github.com/marcagba/tices-log/issues/12)).
+- The installed app looks for a new version when it comes back to the
+  foreground.
+- `tools/check-version.mjs` checks that every place holding the version
+  agrees, and that every file the app loads is available offline; see
+  "Releasing a version" in the README.
+
 ## [0.4.0] - 2026-12-20
 
 A calmer, more distinctive look. Nothing changes in how entries are stored,
@@ -164,7 +190,8 @@ version.
   ignored, instead of being stored under an "undefined" key.
 - Field labels line up with the top of multi-line answers.
 
-[Unreleased]: https://github.com/marcagba/tices-log/compare/v0.4.0...main
+[Unreleased]: https://github.com/marcagba/tices-log/compare/v0.4.1...main
+[0.4.1]: https://github.com/marcagba/tices-log/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/marcagba/tices-log/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/marcagba/tices-log/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/marcagba/tices-log/compare/v0.1.0...v0.2.0

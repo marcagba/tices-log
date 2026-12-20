@@ -707,15 +707,111 @@
       });
   });
 
+  // --- App updates --------------------------------------------------------
+  // The version comes from <html data-version>; tools/check-version.mjs keeps
+  // it in step with the service worker and the changelog.
+  var APP_VERSION = document.documentElement.getAttribute("data-version") || "";
+  var SEEN_KEY = "tices-log/seen-version";
+  var CHANGELOG_URL = "https://github.com/marcagba/tices-log/blob/main/CHANGELOG.md";
+  var updateBox = document.getElementById("app-update");
+  var reloading = false;
+
+  function updateAction(label, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "text-btn";
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // Hiding the box with focus inside it would drop keyboard and screen
+  // reader users at the top of the document; put them on the title instead.
+  function hideUpdate() {
+    var hadFocus = updateBox.contains(document.activeElement);
+    updateBox.hidden = true;
+    if (hadFocus) document.getElementById("app-title").focus();
+  }
+
+  function showUpdate(text, actions) {
+    updateBox.querySelector(".app-update-text").textContent = text;
+    var holder = updateBox.querySelector(".app-update-actions");
+    holder.replaceChildren.apply(holder, actions);
+    updateBox.hidden = false;
+    announce(text);
+  }
+
+  // Once, on the first launch of a new version. Not on a first visit: there
+  // is nothing to compare with. People who used the app before this existed
+  // have entries but no stored version, so they do get it.
+  function noteUpdated() {
+    if (!APP_VERSION) return;
+    var seen = null;
+    try { seen = localStorage.getItem(SEEN_KEY); } catch (e) { /* ignore */ }
+    if (seen === APP_VERSION) return;
+    try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) { /* best effort */ }
+    if (!seen && !entries.length) return;
+    var link = document.createElement("a");
+    link.href = CHANGELOG_URL;
+    link.textContent = "What’s new";
+    showUpdate("Updated to version " + APP_VERSION + ".", [link, updateAction("Dismiss", hideUpdate)]);
+  }
+
+  // A new version finished downloading while the app is open. It waits until
+  // the person chooses Reload (or the next launch); nothing reloads on its own.
+  // An unsaved entry is kept as a draft first. With no waiting worker (another
+  // tab already switched to the new version), Reload just reloads.
+  function offerReload(worker) {
+    showUpdate("A new version is ready.", [
+      updateAction("Reload", function () {
+        saveDraft();
+        reloading = true;
+        if (worker && worker.state === "installed") worker.postMessage({ type: "SKIP_WAITING" });
+        else location.reload();
+      }),
+      updateAction("Later", hideUpdate)
+    ]);
+  }
+
   // --- Init ---------------------------------------------------------------
   load();
   render();
   if (!restoreDraft()) resetForm(); // resetForm would clear a saved draft
+  noteUpdated();
 
   // Offline support / installable app (needs http(s); skipped for file://).
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    // On a first visit nothing controls the page yet, and the first install
+    // taking control is not an update.
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (reloading) location.reload();
+      // Another tab switched to the new version; this one still runs the old.
+      else if (hadController) offerReload(null);
+      hadController = true;
+    });
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      // updateViaCache "none": update checks never get sw.js from the HTTP cache.
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+        var watched = null;
+        function watch(worker) {
+          if (!worker || worker === watched) return;
+          watched = worker;
+          worker.addEventListener("statechange", function () {
+            // No controller: this is the first install, not an update.
+            if (worker.state === "installed" && navigator.serviceWorker.controller) offerReload(worker);
+          });
+        }
+        if (reg.waiting && navigator.serviceWorker.controller) offerReload(reg.waiting);
+        // A download may have started before register() resolved.
+        watch(reg.installing);
+        reg.addEventListener("updatefound", function () { watch(reg.installing); });
+        // An installed app can stay open for days: look for a new version
+        // when it comes back to the foreground.
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") reg.update().catch(function () {});
+        });
+      }).catch(function () {});
     });
   }
 })();
