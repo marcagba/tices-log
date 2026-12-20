@@ -111,6 +111,10 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
   than by double-clicking: some browsers give every local `file://` page the
   same storage, so other local HTML files could read the log.
 
+## Changelog
+
+What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Credits
 
 The TICES framework is a standard EMDR self-monitoring tool, adapted from

@@ -1,0 +1,93 @@
+# Changelog
+
+All notable changes to the TICES log are listed here, newest first.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/). The app is
+live at <https://tices.marcagba.dev>; each version reaches it when it is
+merged into `main`.
+
+## [Unreleased]
+
+### Accessibility
+
+- The focus ring is now a real outline on `:focus-visible`. The old one was
+  a shadow that disappears in Windows High Contrast (forced colors), where
+  the only remaining cue was a faint change of border tint.
+- Form field borders meet the 3:1 contrast minimum in both themes (they
+  were about 1.3:1).
+- In dark mode, the primary button uses dark text on the light accent
+  (contrast up from 2.2:1 to 7.9:1).
+- The page declares `color-scheme: light dark`, so scrollbars, the date
+  picker and other native controls follow the theme.
+- Screen readers hear one short message for each save, update, deletion
+  and search result ("3 of 12 entries match."), instead of the whole log
+  being re-read on every keystroke in the search field.
+- Edit and Delete buttons say which entry they act on
+  ("Delete entry from 12 Mar 2026, 14:05").
+- Each field's hint is read with its field (`aria-describedby`).
+- The log is a list under a "Your log" heading, with a heading per entry
+  and a machine-readable date; the search field sits in a `<search>`
+  landmark.
+- The skip link now jumps past the form, straight to the log.
+
+## [0.2.0] - 2026-12-20
+
+Pull request [#2](https://github.com/marcagba/tices-log/pull/2).
+
+### Added
+
+- Installable as an app (PWA) on phones and desktops, with a web app
+  manifest, a puzzle-piece icon (including maskable and Apple touch icons)
+  and theme colors for light and dark.
+- Works offline: a service worker keeps the app's own files cached and
+  picks up a new version on the next launch.
+- After the first saved entry, the app asks the browser to keep its
+  storage, so the log is less likely to be cleared to free space.
+- Hosted on GitHub Pages at <https://tices.marcagba.dev>. A dedicated
+  subdomain gives the log its own browser origin, so no other page under
+  marcagba.dev can read the entries.
+- README: installing the app, and deploying to GitHub Pages with a custom
+  domain.
+
+### Fixed
+
+- The skip link pointed to an anchor that did not exist.
+
+## [0.1.0] - 2026-12-19
+
+Pull request [#1](https://github.com/marcagba/tices-log/pull/1). First
+version.
+
+### Added
+
+- A local-first TICES log for EMDR self-monitoring: Trigger, Image,
+  Cognition, Emotion and Sensation, plus an optional reflection (Window of
+  Tolerance, what helped), following the sheet by Ashley Russell
+  ([emdrbristol.org](https://www.emdrbristol.org/tices-log.html)).
+- Add, edit, delete and search entries; everything stays in the browser
+  (`localStorage`), with no account and no server.
+- Export the log as Markdown, and import Markdown logs back; entries
+  already in the log are skipped on import.
+- Minimalist, responsive design with light and dark themes, and no build
+  step.
+- A sample log (`sample-log.md`) and usage notes in the README.
+
+### Security
+
+- A strict Content Security Policy and a no-referrer policy.
+- Entries read from storage or from an imported file are checked before
+  use, so a corrupted or hostile file can't break the page.
+- README: what is stored, where, and what that means for privacy.
+
+### Fixed
+
+- Multi-line answers keep their line breaks through export and import,
+  instead of being flattened to " / ".
+- An unknown field label such as "constructor" in an imported file is
+  ignored, instead of being stored under an "undefined" key.
+- Field labels line up with the top of multi-line answers.
+
+[Unreleased]: https://github.com/marcagba/tices-log/compare/dd81183...main
+[0.2.0]: https://github.com/marcagba/tices-log/compare/037caa9...dd81183
+[0.1.0]: https://github.com/marcagba/tices-log/compare/b075833...037caa9

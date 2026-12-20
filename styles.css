@@ -1,4 +1,6 @@
 :root {
+  /* Native controls, scrollbars and the canvas follow the active theme. */
+  color-scheme: light dark;
   --bg: #f7f6f3;
   --surface: #ffffff;
   --text: #23211d;
@@ -7,6 +9,8 @@
   --accent: #4a6b6f;
   --accent-soft: #e6eeec;
   --danger: #a4453b;
+  --field-border: #8a847a; /* ≥3:1 against the page and the card (WCAG 1.4.11) */
+  --on-accent: #ffffff;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
   --maxw: 760px;
@@ -24,13 +28,24 @@
     --accent: #8fb6b3;
     --accent-soft: #2c3433;
     --danger: #e08a80;
+    --field-border: #7d776f;
+    --on-accent: #1b1a18; /* white on the light dark-mode accent was only 2.2:1 */
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
   }
 }
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* One visible focus ring everywhere. An outline (not a box-shadow) survives
+   Windows High Contrast / forced-colors mode. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 body {
   margin: 0;
@@ -63,9 +78,9 @@ body {
 .visually-hidden {
   position: absolute;
   width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0);
-  white-space: nowrap; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Header */
@@ -151,18 +166,17 @@ select {
   font: inherit;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 10px;
   padding: 10px 12px;
   resize: vertical;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline-offset: 1px;
 }
 
 .reflection {
@@ -203,21 +217,35 @@ select:focus {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn.primary:hover { filter: brightness(1.05); }
 .btn.ghost { background: transparent; }
 .btn.danger-ghost { color: var(--danger); }
 .btn.danger-ghost:hover { border-color: var(--danger); }
 
-/* Toolbar */
+/* Log */
+.log { margin-top: 36px; }
+.log-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.log-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.log-head .count { margin: 0; }
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 28px 0 4px;
+  margin: 12px 0 4px;
 }
 .toolbar-actions {
   display: flex;
@@ -225,7 +253,7 @@ select:focus {
   gap: 8px;
   align-items: center;
 }
-.toolbar-actions input[type="search"] { width: 160px; }
+.toolbar-search input { width: 200px; }
 .count {
   color: var(--muted);
   font-size: 0.9rem;
@@ -233,6 +261,11 @@ select:focus {
 }
 
 /* Entries */
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .entry { padding: 18px 20px; }
 .entry-head {
   display: flex;
@@ -242,6 +275,7 @@ select:focus {
   margin-bottom: 12px;
 }
 .entry-when {
+  margin: 0;
   font-weight: 650;
   font-size: 0.98rem;
 }
@@ -282,7 +316,6 @@ select:focus {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.entry-body .row-reflection dd { color: var(--muted); font-style: italic; }
 
 .pill {
   display: inline-block;
@@ -317,6 +350,6 @@ select:focus {
 @media (max-width: 560px) {
   .entry-body { grid-template-columns: 1fr; gap: 2px; }
   .entry-body dt { margin-top: 8px; }
-  .toolbar-actions input[type="search"] { width: 100%; }
+  .toolbar-search input { width: 100%; }
   .toolbar { flex-direction: column; align-items: stretch; }
 }
