@@ -72,11 +72,11 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
 
-      # The site is the repository without its tooling and agent notes.
+      # The site is the repository without its tooling and the notes for agents.
       - name: Collect the site
         run: |
           mkdir "$RUNNER_TEMP/site"
-          git ls-files -z -- . ':!:.github' ':!:tools' ':!:CLAUDE.md' | xargs -0 cp --parents -t "$RUNNER_TEMP/site"
+          git ls-files -z -- . ':!:.github' ':!:tools' ':!:AGENTS.md' ':!:CLAUDE.md' | xargs -0 cp --parents -t "$RUNNER_TEMP/site"
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

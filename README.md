@@ -75,7 +75,8 @@ export now and then — the browser’s storage is the only copy.
 
 It’s plain static files, deployed as-is by the Release workflow (see
 [Releasing a version](#releasing-a-version)): the site is the repository
-without `.github/`, `tools/` and `CLAUDE.md`.
+without `.github/`, `tools/` and the notes for coding agents (`AGENTS.md`,
+and `CLAUDE.md`, which points to it).
 
 1. **Settings → Pages → Build and deployment → Source:** *GitHub Actions*.
    Merging into `main` then publishes nothing; the site changes only when the
