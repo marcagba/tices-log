@@ -144,11 +144,20 @@ Merging into `main` publishes nothing. Changes are listed under
    ```
 2. **Merge it.**
 3. **Run the Release workflow:** *Actions → Release → Run workflow*, on
-   `main` (this works from the GitHub mobile app too). It runs both checks,
-   tags the commit `vX.Y.Z`, deploys the site to GitHub Pages, and creates
-   the GitHub Release with that version's changelog section. It refuses a
-   version that is already tagged on another commit; running it again on
-   the same commit deploys that version again.
+   `main` (from a phone too, in the browser). It runs both checks, tags the
+   commit `vX.Y.Z`, deploys the site to GitHub Pages, and creates the GitHub
+   Release with that version's changelog section.
+
+If a step fails, run the workflow again: on the same commit, it picks up
+where it stopped and deploys that version again. If the fix needs a new
+commit after the tag was pushed, the workflow refuses that version (it is
+tagged on another commit): release the fix as the next version, or, if the
+broken version never went online, delete its tag
+(`git push origin :refs/tags/vX.Y.Z`) and run it again.
+
+This works only once Pages deploys through GitHub Actions (see
+[Deploying](#deploying-github-pages)). As long as Pages deploys from the
+`main` branch, every merge goes live, whatever the workflow does.
 
 The version appears in a few places that must agree, or installed apps could
 mix files from two versions or never update:

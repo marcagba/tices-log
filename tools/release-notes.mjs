@@ -22,22 +22,26 @@ const escaped = version.replace(/\./g, "\\.");
 const problems = [];
 
 // The text between a "## [name]" heading and the next "## [" heading, or the
-// link definitions at the bottom.
+// compare links at the bottom ("[Unreleased]: …", "[1.2.3]: …"). Other link
+// definitions can sit inside a section.
 const section = (name) => {
   const start = changelog.search(new RegExp(`^## \\[${name}\\]`, "m"));
   if (start === -1) return null;
   const body = changelog.slice(start).replace(/^[^\n]*\n/, "");
-  const end = body.search(/^## \[|^\[[^\]]+\]: /m);
+  const end = body.search(/^## \[|^\[(?:Unreleased|\d+\.\d+\.\d+)\]: /m);
   return (end === -1 ? body : body.slice(0, end)).trim();
 };
 
+// Empty "### Added"-style headings don't count as content.
+const hasItems = (text) => text.split("\n").some((line) => line.trim() && !/^#{3,} /.test(line));
+
 const unreleased = section("Unreleased");
 if (unreleased === null) problems.push('no "## [Unreleased]" section');
-else if (unreleased) problems.push(`"Unreleased" still lists changes; move them into ${version}`);
+else if (hasItems(unreleased)) problems.push(`"Unreleased" still lists changes; move them into ${version}`);
 
 const notes = section(escaped);
 if (notes === null) problems.push(`no "## [${version}] - YYYY-MM-DD" section`);
-else if (!notes) problems.push(`the ${version} section is empty`);
+else if (!hasItems(notes)) problems.push(`the ${version} section is empty`);
 else if (!new RegExp(`^## \\[${escaped}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m").test(changelog)) {
   problems.push(`the ${version} heading needs a date: "## [${version}] - YYYY-MM-DD"`);
 }
@@ -55,11 +59,19 @@ if (problems.length) {
 }
 // GitHub shows each line break of a Release as a break, so join the lines
 // the changelog wraps at 80 columns back into whole paragraphs and items.
-const unwrapped = notes.split("\n").reduce((lines, line) => {
+// Code blocks, quotes, tables, headings, list items and hard breaks stay as
+// they are.
+const fence = /^\s*(?:```|~~~)/;
+const lines = [];
+let inFence = false;
+for (const line of notes.split("\n")) {
   const prev = lines[lines.length - 1];
-  const continues = line.trim() && prev?.trim() && !/^\s*(?:#|[-*+] |\d+\. |\|)/.test(line) && !/^#/.test(prev);
-  if (continues) lines[lines.length - 1] = `${prev} ${line.trim()}`;
+  const continues = !inFence && !fence.test(line) &&
+    line.trim() && !/^\s*(?:#|>|\||[-*+] |\d+\. )/.test(line) &&
+    prev?.trim() && !/^\s*(?:#|>|\||```|~~~)/.test(prev) && !/(?: {2}|\\)$/.test(prev);
+  if (fence.test(line)) inFence = !inFence;
+  if (continues) lines[lines.length - 1] = `${prev} ${line.trimStart()}`;
   else lines.push(line);
-  return lines;
-}, []).join("\n");
+}
+const unwrapped = lines.join("\n");
 console.log(`${unwrapped}\n\n**All changes**: ${link}`);

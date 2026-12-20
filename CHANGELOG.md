@@ -5,8 +5,8 @@ All notable changes to the TICES log are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/). The app is
 live at <https://tices.marcagba.dev>. Up to 0.4.1, each version reached it
-when it was merged into `main`; from then on, when it is released (see
-"Releasing a version" in the README).
+when it was merged into `main`. After that, a version reaches it when the
+Release workflow publishes it (see "Releasing a version" in the README).
 
 ## [Unreleased]
 
