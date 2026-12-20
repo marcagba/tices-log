@@ -35,6 +35,15 @@
   var countEl = document.getElementById("entry-count");
   var searchEl = document.getElementById("search");
   var tpl = document.getElementById("entry-template");
+  var announcer = document.getElementById("announcer");
+
+  // --- Announcements -------------------------------------------------------
+  // One polite live region for the whole page. Clearing first makes a repeated
+  // message ("Entry saved.") announce again.
+  function announce(message) {
+    announcer.textContent = "";
+    setTimeout(function () { announcer.textContent = message; }, 50);
+  }
 
   // --- Persistence --------------------------------------------------------
   function load() {
@@ -121,13 +130,12 @@
       }) || formatWhen(en.datetime).toLowerCase().indexOf(query) !== -1;
     });
 
-    entriesEl.innerHTML = "";
-    visible.forEach(function (en) {
-      entriesEl.appendChild(buildEntryNode(en));
-    });
+    var frag = document.createDocumentFragment();
+    visible.forEach(function (en) { frag.appendChild(buildEntryNode(en)); });
+    entriesEl.replaceChildren(frag);
 
     var total = entries.length;
-    countEl.textContent = total + (total === 1 ? " entry" : " entries") +
+    countEl.textContent = plural(total, "entry", "entries") +
       (query && visible.length !== total ? " · " + visible.length + " shown" : "");
 
     emptyEl.hidden = total !== 0;
@@ -141,12 +149,21 @@
         "No entries yet. Note what’s happening when you notice a change in mood, " +
         "distress, or activation — try to fill it in soon after.";
     }
+    return { total: total, shown: visible.length, query: query };
+  }
+
+  function plural(n, one, many) {
+    return n + " " + (n === 1 ? one : many);
   }
 
   function buildEntryNode(en) {
     var node = tpl.content.firstElementChild.cloneNode(true);
+    var when = formatWhen(en.datetime);
     node.dataset.id = en.id;
-    node.querySelector(".entry-when").textContent = formatWhen(en.datetime);
+    var time = node.querySelector(".entry-when time");
+    time.textContent = when;
+    if (en.datetime) time.dateTime = en.datetime;
+    node.querySelectorAll(".when-label").forEach(function (el) { el.textContent = when; });
 
     var dl = node.querySelector(".entry-body");
     FIELDS.forEach(function (f) {
@@ -213,6 +230,7 @@
     entries = entries.filter(function (e) { return e.id !== id; });
     save();
     render();
+    announce("Entry deleted.");
   }
 
   form.addEventListener("submit", function (e) {
@@ -242,10 +260,19 @@
     save();
     render();
     resetForm();
+    announce(editingId ? "Entry updated." : "Entry saved.");
   });
 
   cancelEditBtn.addEventListener("click", resetForm);
-  searchEl.addEventListener("input", render);
+  // Announce the number of matches once typing pauses, not on every keystroke.
+  var searchTimer;
+  searchEl.addEventListener("input", function () {
+    var r = render();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      announce(r.query ? r.shown + " of " + plural(r.total, "entry", "entries") + " match." : "Showing all entries.");
+    }, 500);
+  });
 
   // --- Markdown export ----------------------------------------------------
   function entryToMarkdown(en) {
@@ -412,6 +439,7 @@
     entries = [];
     save();
     render();
+    announce("All entries deleted.");
   });
 
   // --- Init ---------------------------------------------------------------
