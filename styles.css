@@ -1,36 +1,80 @@
+/* ---------------------------------------------------------------------------
+   TICES log, "brume" theme.
+   One bold element, the T-I-C-E-S spine; everything around it stays quiet.
+   Interface text: Atkinson Hyperlegible Next. Your own words: Literata.
+--------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("fonts/literata-latin-wght-normal.woff2") format("woff2-variations"),
+       url("fonts/literata-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   /* Native controls, scrollbars and the canvas follow the active theme. */
   color-scheme: light dark;
-  --bg: #f7f6f3;
-  --surface: #ffffff;
-  --text: #23211d;
-  --muted: #6f6a62;
-  --line: #e7e3dc;
-  --accent: #4a6b6f;
-  --accent-soft: #e6eeec;
+
+  --bg: #edf0ee;          /* mist */
+  --surface: #f8faf9;     /* the page you write on */
+  --field-bg: #ffffff;
+  --text: #1e2b2c;
+  --muted: #55625f;
+  --accent: #2e5e66;      /* lake */
+  --accent-soft: #dde8e7;
+  --line: #c9d3d1;
+  --field-border: #7e8b88; /* ≥3:1 against the page and the panel (WCAG 1.4.11) */
   --danger: #a4453b;
-  --field-border: #8a847a; /* ≥3:1 against the page and the card (WCAG 1.4.11) */
   --on-accent: #ffffff;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
-  --maxw: 760px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-    "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+
+  --font-ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-words: "Literata", Georgia, "Times New Roman", serif;
+
+  /* Type scale */
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.75rem;
+
+  --rail: 2.25rem;  /* width of the letter column */
+  --gap: 0.875rem;  /* between letter and line */
+  --indent: calc(var(--rail) + var(--gap) + 2px + 1rem);
+  --maxw: 44rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b1a18;
-    --surface: #252420;
-    --text: #ece8e1;
-    --muted: #a39d92;
-    --line: #38362f;
-    --accent: #8fb6b3;
-    --accent-soft: #2c3433;
+    --bg: #151b1c;
+    --surface: #1d2526;
+    --field-bg: #151b1c;
+    --text: #e3eae8;
+    --muted: #9aa8a5;
+    --accent: #8ec0c4;
+    --accent-soft: #263335;
+    --line: #33403f;
+    --field-border: #6f7e7b;
     --danger: #e08a80;
-    --field-border: #7d776f;
-    --on-accent: #1b1a18; /* white on the light dark-mode accent was only 2.2:1 */
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --on-accent: #151b1c;
   }
 }
 
@@ -49,10 +93,11 @@
 
 body {
   margin: 0;
-  font-family: var(--font);
+  font-family: var(--font-ui);
+  font-size: 1.0625rem;
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
-  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -60,7 +105,7 @@ body {
   width: 100%;
   max-width: var(--maxw);
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 1.25rem;
 }
 
 .skip-link {
@@ -68,7 +113,7 @@ body {
   left: -999px;
   top: 0;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   padding: 8px 14px;
   border-radius: 0 0 8px 0;
   z-index: 10;
@@ -83,102 +128,85 @@ body {
   white-space: nowrap;
 }
 
-/* Header */
-.site-header {
-  padding: 48px 0 8px;
-}
+/* --- Header ------------------------------------------------------------ */
+.site-header { padding: 3rem 0 0.5rem; }
 .site-header h1 {
-  font-size: 1.9rem;
-  font-weight: 650;
-  margin: 0 0 4px;
-  letter-spacing: -0.01em;
-}
-.tagline {
-  margin: 0;
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-main { padding-bottom: 64px; }
-
-.intro {
-  margin: 24px auto 8px;
-}
-.intro p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.98rem;
-}
-
-/* Cards */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 22px;
-  margin: 20px 0;
-}
-
-.form-card h2,
-.card h2 {
-  margin: 0 0 16px;
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-/* Form */
-.field { margin-bottom: 16px; }
-.field:last-child { margin-bottom: 0; }
-
-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  margin-bottom: 4px;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.site-header h1 img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+}
+.intro {
+  margin: 1rem 0 2rem;
+  max-width: 36rem;
+  color: var(--muted);
+}
+.intro p { margin: 0; }
+
+main { padding-bottom: 4rem; }
+
+/* --- Compose panel ----------------------------------------------------- */
+.compose {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.125rem;
+  padding: 1.5rem 1.5rem 1.375rem;
+}
+.compose h2 {
+  margin: 0 0 1.25rem;
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.tag {
-  display: inline-grid;
-  place-items: center;
-  width: 22px; height: 22px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.78rem;
+label {
+  display: block;
   font-weight: 700;
+  margin-bottom: 0.125rem;
 }
 
 .hint {
-  margin: 0 0 6px;
+  margin: 0 0 0.5rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--step--1);
 }
 
-input[type="text"],
 input[type="search"],
 input[type="datetime-local"],
 textarea,
 select {
-  width: 100%;
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--field-bg);
   border: 1px solid var(--field-border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  resize: vertical;
+  border-radius: 0.625rem;
+  padding: 0.55rem 0.75rem;
 }
+input[type="search"],
+textarea,
+select { width: 100%; }
 
-/* Text areas grow with what's written (2 to 12 lines). Where field-sizing
-   isn't supported they keep their 2-row height and scroll, as before. */
+/* Your own words are set in the reading face. */
 textarea {
+  font-family: var(--font-words);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  resize: vertical;
+  /* Text areas grow with what's written (2 to 12 lines). Where field-sizing
+     isn't supported they keep their 2-row height and scroll. */
   field-sizing: content;
-  min-block-size: calc(2lh + 22px); /* 2 lines + padding + border */
-  max-block-size: calc(12lh + 22px);
+  min-block-size: calc(2lh + 1.2rem);
+  max-block-size: calc(12lh + 1.2rem);
 }
+textarea::placeholder { color: var(--muted); opacity: 0.8; }
 
 input:focus-visible,
 textarea:focus-visible,
@@ -187,248 +215,307 @@ select:focus-visible {
   outline-offset: 1px;
 }
 
-.reflection {
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 18px;
+/* The spine: one row per TICES step. The letter sits in its own column and a
+   line runs down through the five steps; the step you're in lights up. */
+.step {
+  display: grid;
+  grid-template-columns: var(--rail) 1fr;
+  column-gap: var(--gap);
 }
+.step-letter {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  text-align: center;
+  padding-top: 0.05em;
+}
+.step-body {
+  border-inline-start: 2px solid var(--line);
+  padding: 0 0 1.375rem 1rem;
+  min-width: 0;
+}
+.step:has(+ .after-steps) .step-body { padding-bottom: 0.25rem; }
+.step:focus-within .step-body { border-inline-start-color: var(--accent); }
+
+/* "When" and everything after the five steps line up with the step text. */
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1.5rem var(--indent);
+}
+.when label { margin: 0; }
+.when input { max-width: 100%; }
+
+.after-steps { margin-inline-start: var(--indent); }
+
+.reflection { margin: 1.25rem 0 1.25rem; }
 .reflection summary {
   cursor: pointer;
-  font-weight: 600;
-  font-size: 0.92rem;
-  color: var(--muted);
+  width: fit-content;
+  font-weight: 700;
+  color: var(--accent);
 }
-.reflection[open] summary { margin-bottom: 12px; }
+.reflection[open] summary { margin-bottom: 1rem; }
+.reflection .field { margin-bottom: 1rem; }
+.reflection .field:last-child { margin-bottom: 0; }
+.reflection select { width: auto; min-width: 14rem; }
 
 .form-actions {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 0.625rem;
 }
 
-/* Buttons */
+/* --- Buttons ----------------------------------------------------------- */
 .btn {
   font: inherit;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 9px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  font-size: var(--step--1);
+  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--field-border);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.05s;
 }
-.btn:hover { border-color: var(--accent); }
-.btn:active { transform: translateY(1px); }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+  padding-inline: 1.4rem;
 }
-.btn.primary:hover { filter: brightness(1.05); }
-.btn.ghost { background: transparent; }
+.btn.primary:hover { filter: brightness(1.08); color: var(--on-accent); }
+.btn.ghost { border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); border-color: var(--line); }
 .btn.danger {
   background: var(--danger);
   border-color: var(--danger);
   color: var(--on-accent);
 }
-.btn.danger-ghost { color: var(--danger); }
-.btn.danger-ghost:hover { border-color: var(--danger); }
 
-/* Shown above the form when an unsaved entry was brought back */
-.draft-note {
-  margin: -8px 0 16px;
+/* Quiet text buttons: Edit, Delete, Delete all entries */
+.text-btn {
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 700;
   color: var(--muted);
-  font-size: 0.88rem;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0.125rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
 }
+.text-btn:hover { color: var(--text); text-decoration-color: currentColor; }
+.text-btn.danger:hover,
+.text-btn.danger { color: var(--danger); }
+.text-btn.danger:hover { text-decoration-color: currentColor; }
 
-/* Form error */
+/* --- Messages ---------------------------------------------------------- */
+.draft-note {
+  margin: -0.75rem 0 1.25rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
 .form-error {
-  margin: 0 0 14px;
-  padding: 10px 14px;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
   border-inline-start: 3px solid var(--danger);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 0.92rem;
+  border-radius: 0.375rem;
+  background: var(--field-bg);
+  font-size: var(--step--1);
 }
-
-/* Result messages (import, export, storage) */
 .notice {
-  margin: 12px 0 0;
-  padding: 10px 14px;
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.9rem;
   border-inline-start: 3px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: var(--accent-soft);
-  font-size: 0.92rem;
+  font-size: var(--step--1);
 }
 .notice.is-error { border-inline-start-color: var(--danger); }
 
-/* Confirmation dialog */
+/* --- Confirmation dialog ----------------------------------------------- */
 dialog.confirm {
-  width: min(420px, calc(100vw - 32px));
-  padding: 22px;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.5rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 1.125rem;
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
 }
 dialog.confirm h1 {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
-  font-weight: 600;
+  margin: 0 0 0.5rem;
+  font-size: var(--step-1);
+  line-height: 1.25;
 }
-dialog.confirm p {
-  margin: 0 0 20px;
-  color: var(--muted);
-}
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-/* Keep scroll gestures inside the dialog from scrolling the page behind it. */
+dialog.confirm p { margin: 0 0 1.25rem; color: var(--muted); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.625rem; }
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.35);
+  background: rgb(10 20 20 / 0.4);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-/* Log */
-.log { margin-top: 36px; }
+/* --- Log --------------------------------------------------------------- */
+.log { margin-top: 3rem; }
 .log-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .log-head h2 {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1.2;
 }
-.log-head .count { margin: 0; }
+.count { margin: 0; color: var(--muted); font-size: var(--step--1); }
 
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 12px 0 4px;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
 }
-.toolbar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.toolbar-search input { width: 200px; }
-.count {
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
+.toolbar-search { flex: 1 1 14rem; max-width: 20rem; }
+.toolbar-actions { display: flex; gap: 0.5rem; }
 
-/* Entries */
 .entries {
   list-style: none;
-  margin: 20px 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
 }
 /* Skip layout and paint for entries scrolled out of view, so long logs stay
    fast. The size hint (remembered once rendered) avoids scrollbar jumps. */
 .entry-item {
   content-visibility: auto;
-  contain-intrinsic-size: auto none auto 240px;
+  contain-intrinsic-size: auto none auto 220px;
 }
-.entry { padding: 18px 20px; margin: 0; }
-.entry-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+
+.day {
+  margin: 2rem 0 0;
+  padding-bottom: 0.5rem;
+  font-size: var(--step-0);
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* One entry: time | your words | actions */
+.entry {
+  display: grid;
+  grid-template-columns: 5.25rem 1fr auto;
+  column-gap: 1rem;
+  padding: 1rem 0 1.125rem;
+  border-top: 1px solid var(--line);
 }
 .entry-when {
   margin: 0;
-  font-weight: 650;
-  font-size: 0.98rem;
-}
-.entry-controls { display: flex; gap: 6px; }
-.icon-btn {
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 5px 10px;
+  font-size: var(--step-0);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.55;
   color: var(--muted);
-  cursor: pointer;
 }
-.icon-btn:hover { color: var(--text); border-color: var(--accent); }
-.icon-btn.delete:hover { color: var(--danger); border-color: var(--danger); }
+.entry-content { min-width: 0; }
+.entry-controls {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+}
 
-.entry-body {
+.entry-tices,
+.entry-after {
   margin: 0;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 14px;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0.25rem 0.625rem;
 }
-.entry-body dt {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: var(--muted);
-  white-space: nowrap;
-  align-self: start;
-  min-height: 1.55em;
+.entry-tices dt {
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.6;
 }
-.entry-body dd {
+.entry-tices dd,
+.entry-after dd {
   margin: 0;
+  font-family: var(--font-words);
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.entry-after {
+  grid-template-columns: auto 1fr;
+  margin-top: 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 1px dashed var(--line);
+}
+.entry-after dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 700;
+  line-height: 1.85;
+}
+.entry-after dd.window {
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.85;
+}
 
-.pill {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+/* Window of Tolerance glyph: three bands, top to bottom
+   hyperarousal / window / hypoarousal. Lit bands show where you were.
+   Same calm colour for every state: being outside the window isn't an error. */
+.wot {
+  display: inline-grid;
+  grid-template-rows: repeat(3, 4px);
+  gap: 2px;
+  width: 1.25rem;
+}
+.wot i { display: block; border-radius: 2px; background: var(--line); }
+.wot.within i:nth-child(2) { background: var(--accent); }
+.wot.edge i:nth-child(2) { background: var(--accent); }
+.wot.edge i:nth-child(1),
+.wot.edge i:nth-child(3) {
+  background: linear-gradient(90deg, var(--accent) 50%, var(--line) 50%);
+}
+.wot.outside i:nth-child(1),
+.wot.outside i:nth-child(3) { background: var(--accent); }
+
+.log-foot {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }
 
 .empty {
-  text-align: center;
   color: var(--muted);
-  font-size: 0.95rem;
-  padding: 28px 10px;
+  padding: 1.5rem 0;
   margin: 0;
+  max-width: 34rem;
 }
 
-/* Footer */
+/* --- Footer ------------------------------------------------------------ */
 .site-footer {
   border-top: 1px solid var(--line);
-  padding: 28px 0 48px;
-}
-.site-footer p {
-  margin: 0 0 8px;
+  padding: 1.75rem 0 3rem;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--step--1);
 }
-.site-footer .note { font-weight: 600; }
+.site-footer p { margin: 0 0 0.5rem; max-width: 38rem; }
+.site-footer .note { font-weight: 700; }
 .site-footer a {
   color: inherit;
   text-decoration: underline;
@@ -436,9 +523,15 @@ dialog::backdrop {
 }
 .site-footer a:hover { color: var(--text); }
 
+/* --- Small screens ----------------------------------------------------- */
 @media (max-width: 560px) {
-  .entry-body { grid-template-columns: 1fr; gap: 2px; }
-  .entry-body dt { margin-top: 8px; }
-  .toolbar-search input { width: 100%; }
+  :root { --rail: 1.5rem; --gap: 0.5rem; }
+  .compose { padding: 1.25rem 1rem 1.125rem; border-radius: 1rem; }
+  .step-letter { font-size: 1.375rem; }
+  .step-body { padding-left: 0.75rem; }
+  :root { --indent: calc(var(--rail) + var(--gap) + 2px + 0.75rem); }
   .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar-search { max-width: none; flex-basis: auto; }
+  .entry { grid-template-columns: 1fr auto; row-gap: 0.5rem; }
+  .entry-content { grid-column: 1 / -1; grid-row: 2; }
 }
