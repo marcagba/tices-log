@@ -31,6 +31,30 @@ merged into `main`.
   landmark.
 - The skip link now jumps past the form, straight to the log.
 
+### Changed
+
+- Deleting an entry, deleting everything, or replacing unsaved text asks
+  through a confirmation dialog instead of the browser's `confirm()`.
+  Cancel is focused by default, the destructive button is red, and Esc
+  cancels.
+- Import results, import errors and storage problems show in a message
+  next to the log, also read out to screen readers, instead of blocking
+  `alert()` pop-ups. Errors stay until replaced; confirmations fade after
+  10 seconds.
+- Saving an empty form shows an error next to the form, tied to the
+  Trigger field, and moves focus there.
+- On phones and tablets, Export opens the share sheet (save to Files,
+  AirDrop, Mail…), which also works from the installed app on iOS.
+  Cancelling it does nothing; if sharing fails, the file is downloaded
+  instead. Desktop browsers still download directly.
+
+### Fixed
+
+- After deleting an entry, focus moves to the next entry (or to the log
+  heading when the log is empty) instead of being lost.
+- Clicking Edit on another entry while the form holds unsaved text no
+  longer replaces that text without asking.
+
 ## [0.2.0] - 2026-12-20
 
 Pull request [#2](https://github.com/marcagba/tices-log/pull/2).
