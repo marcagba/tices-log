@@ -209,9 +209,30 @@
     var opts = { weekday: "short", year: "numeric", month: "short", day: "numeric" };
     var out = d.toLocaleDateString(undefined, opts);
     if (timeStr) {
-      out += " · " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      out += ", " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     }
     return out;
+  }
+
+  function parseLocal(value) {
+    if (!value) return null;
+    var parts = value.split("T");
+    var d = new Date(parts[0] + "T" + (parts[1] || "00:00"));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function formatDay(value) {
+    var d = parseLocal(value);
+    if (!d) return "Undated";
+    var opts = { weekday: "long", day: "numeric", month: "long" };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+    return d.toLocaleDateString(undefined, opts);
+  }
+
+  function formatTime(value) {
+    var d = parseLocal(value);
+    if (!d || value.indexOf("T") === -1) return "";
+    return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   }
 
   // --- Rendering ----------------------------------------------------------
@@ -229,12 +250,26 @@
     });
 
     var frag = document.createDocumentFragment();
-    visible.forEach(function (en) { frag.appendChild(buildEntryNode(en)); });
+    var lastDay = null;
+    visible.forEach(function (en) {
+      var node = buildEntryNode(en);
+      // Entries are grouped by day: the first entry of each day carries the
+      // day's heading.
+      var day = formatDay(en.datetime);
+      if (day !== lastDay) {
+        var h = document.createElement("h3");
+        h.className = "day";
+        h.textContent = day;
+        node.insertBefore(h, node.firstChild);
+        lastDay = day;
+      }
+      frag.appendChild(node);
+    });
     entriesEl.replaceChildren(frag);
 
     var total = entries.length;
     countEl.textContent = plural(total, "entry", "entries") +
-      (query && visible.length !== total ? " · " + visible.length + " shown" : "");
+      (query && visible.length !== total ? ", " + visible.length + " shown" : "");
 
     emptyEl.hidden = total !== 0;
     if (total !== 0 && visible.length === 0) {
@@ -254,41 +289,74 @@
     return n + " " + (n === 1 ? one : many);
   }
 
+  var WINDOW_LABELS = {
+    Within: "Within my window",
+    Edge: "At the edge",
+    Outside: "Outside my window",
+    Unsure: "Not sure"
+  };
+
+  // Three bands, top to bottom: hyperarousal, the window, hypoarousal.
+  function windowGlyph(value) {
+    var g = document.createElement("span");
+    g.className = "wot " + String(value).toLowerCase();
+    g.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 3; i++) g.appendChild(document.createElement("i"));
+    return g;
+  }
+
   function buildEntryNode(en) {
     var node = tpl.content.firstElementChild.cloneNode(true);
     var when = formatWhen(en.datetime);
     node.dataset.id = en.id;
     var time = node.querySelector(".entry-when time");
-    time.textContent = when;
+    time.textContent = formatTime(en.datetime) || "—";
     if (en.datetime) time.dateTime = en.datetime;
+    node.querySelector(".when-full").textContent = ", " + formatDay(en.datetime);
     node.querySelectorAll(".when-label").forEach(function (el) { el.textContent = when; });
 
-    var dl = node.querySelector(".entry-body");
+    var content = node.querySelector(".entry-content");
+    var tices = node.querySelector(".entry-tices");
+    var after = null;
     FIELDS.forEach(function (f) {
       var value = (en[f.key] || "").trim();
       if (!value) return;
 
       var dt = document.createElement("dt");
-      if (f.tag) {
-        var tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = f.tag;
-        dt.appendChild(tag);
-      }
-      dt.appendChild(document.createTextNode(f.label));
-
       var dd = document.createElement("dd");
+      if (f.tag) {
+        // The letter is what you see; the full name is what screen readers hear.
+        var letter = document.createElement("span");
+        letter.setAttribute("aria-hidden", "true");
+        letter.textContent = f.tag;
+        var name = document.createElement("span");
+        name.className = "visually-hidden";
+        name.textContent = f.label;
+        dt.appendChild(letter);
+        dt.appendChild(name);
+        dd.textContent = value;
+        tices.appendChild(dt);
+        tices.appendChild(dd);
+        return;
+      }
+      if (!after) {
+        after = document.createElement("dl");
+        after.className = "entry-after";
+        content.appendChild(after);
+      }
       if (f.key === "window") {
-        var pill = document.createElement("span");
-        pill.className = "pill";
-        pill.textContent = value;
-        dd.appendChild(pill);
+        dt.textContent = "Window";
+        dd.className = "window";
+        dd.appendChild(windowGlyph(value));
+        dd.appendChild(document.createTextNode(WINDOW_LABELS[value] || value));
       } else {
+        dt.textContent = "What helped";
         dd.textContent = value;
       }
-      dl.appendChild(dt);
-      dl.appendChild(dd);
+      after.appendChild(dt);
+      after.appendChild(dd);
     });
+    if (!tices.children.length) tices.remove();
 
     node.querySelector(".edit").addEventListener("click", function () { startEdit(en.id); });
     node.querySelector(".delete").addEventListener("click", function () { removeEntry(en.id); });
@@ -605,7 +673,7 @@
     render();
     var skipped = parsed.length - added;
     notify("Imported " + plural(added, "entry", "entries") +
-      (skipped ? " · " + plural(skipped, "duplicate", "duplicates") + " skipped" : "") + ".");
+      (skipped ? "; " + plural(skipped, "duplicate", "duplicates") + " skipped" : "") + ".");
   }
 
   // --- Toolbar wiring ------------------------------------------------------

@@ -9,6 +9,32 @@ merged into `main`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
+A calmer, more distinctive look. Nothing changes in how entries are stored,
+exported or imported.
+
+### Changed
+
+- New "mist" palette in light and dark: a cool grey-green background and a
+  deep lake-blue accent, replacing the cream and grey-teal. All text and
+  field borders still meet the contrast minimums.
+- The five TICES steps run down a single line in the form, each with its
+  letter in large type. The line next to the step you're writing in turns
+  the accent colour.
+- Your own words, in the form and in the log, are set in Literata, a
+  reading typeface; the interface uses Atkinson Hyperlegible Next, designed
+  for low-vision legibility. Both are bundled with the app and work offline.
+- The log is grouped by day, without cards: each entry shows its time, then
+  your answers next to their T, I, C, E, S letters.
+- Window of Tolerance shows as a small three-band picture (above, inside,
+  below the window) with its full wording.
+- Edit and Delete are quiet text buttons. "Clear all" became "Delete all
+  entries", at the bottom of the log, away from Export and Import.
+- Export and Import buttons drop the ".md" suffix.
+- Shorter introduction; the app icon replaces the puzzle emoji in the
+  header, and the app icons use the new accent colour.
+
 ## [0.3.0] - 2026-12-20
 
 Pull requests [#3](https://github.com/marcagba/tices-log/pull/3),
@@ -138,7 +164,8 @@ version.
   ignored, instead of being stored under an "undefined" key.
 - Field labels line up with the top of multi-line answers.
 
-[Unreleased]: https://github.com/marcagba/tices-log/compare/v0.3.0...main
+[Unreleased]: https://github.com/marcagba/tices-log/compare/v0.4.0...main
+[0.4.0]: https://github.com/marcagba/tices-log/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/marcagba/tices-log/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/marcagba/tices-log/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/marcagba/tices-log/releases/tag/v0.1.0

@@ -26,7 +26,9 @@ Each entry also has an optional reflection: where you were relative to your
 
 ## Features
 
-- **Minimalist, distraction-free design** with light/dark support.
+- **Calm, legible design** in light and dark: the five TICES steps run down
+  one line, and your own words are set apart from the app's in a reading
+  typeface. The log is grouped by day.
 - **Local-first:** entries are saved in your browser’s `localStorage`. Nothing
   is sent anywhere.
 - **Add, edit, delete** entries, with a quick **search** across all fields.
@@ -102,7 +104,8 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
 
 ## Privacy & security
 
-- Nothing leaves your device: the only requests are for the app’s own files,
+- Nothing leaves your device: the only requests are for the app’s own files
+  (fonts included, which are bundled rather than loaded from a font service),
   and a Content-Security-Policy blocks any other script or connection.
 - Everything you type, including imported files, is shown as plain text, never
   run as HTML, so a malicious `.md` file can’t execute code.
@@ -124,5 +127,11 @@ The TICES framework is a standard EMDR self-monitoring tool, adapted from
 Shapiro’s *Eye Movement Desensitization and Reprocessing: Basic Principles,
 Protocols, and Procedures*. Original sheet by Ashley Russell, EMDR Therapist
 ([emdrbristol.org](https://www.emdrbristol.org)).
+
+Typefaces, bundled in [`fonts/`](fonts/) under the SIL Open Font License 1.1:
+[Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next)
+by the Braille Institute for the interface, and
+[Literata](https://github.com/googlefonts/literata) by TypeTogether for your
+entries.
 
 This app is a tracking aid, not a substitute for professional support.
