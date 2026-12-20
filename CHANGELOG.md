@@ -9,6 +9,15 @@ merged into `main`.
 
 ## [Unreleased]
 
+### Added
+
+- Unsaved entries are kept as a draft: what you type is saved in the
+  browser after a short pause, and at once when the app is hidden or
+  closed. It comes back on the next visit, with a note above the form.
+  A draft of an edit comes back in edit mode; if that entry was deleted
+  in the meantime, the draft becomes a new entry.
+- A "Discard draft" button clears a new entry being written.
+
 ### Accessibility
 
 - The focus ring is now a real outline on `:focus-visible`. The old one was
@@ -30,6 +39,8 @@ merged into `main`.
   and a machine-readable date; the search field sits in a `<search>`
   landmark.
 - The skip link now jumps past the form, straight to the log.
+- Smooth scrolling is used only when the system doesn't ask for reduced
+  motion.
 
 ### Changed
 
@@ -47,6 +58,10 @@ merged into `main`.
   AirDrop, Mail…), which also works from the installed app on iOS.
   Cancelling it does nothing; if sharing fails, the file is downloaded
   instead. Desktop browsers still download directly.
+- Text boxes grow with what you write, from 2 up to 12 lines, then
+  scroll.
+- Entries far off screen are only drawn when you scroll near them, so a
+  long log stays fast.
 
 ### Fixed
 
@@ -54,6 +69,9 @@ merged into `main`.
   heading when the log is empty) instead of being lost.
 - Clicking Edit on another entry while the form holds unsaved text no
   longer replaces that text without asking.
+- When the installed app comes back to the foreground on a form you
+  haven't touched, "When" is set to the current time instead of keeping
+  the time the app was first opened.
 
 ## [0.2.0] - 2026-12-20
 
