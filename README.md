@@ -33,6 +33,8 @@ Each entry also has an optional reflection: where you were relative to your
 - **Export to Markdown** — a clean, readable `.md` file for backup or sharing.
 - **Import from Markdown** — restore a backup or merge logs; duplicates are
   skipped automatically.
+- **Never lose a half-written entry:** what you type is kept as a draft and
+  restored if the app is closed before you save.
 - **Installable & offline (PWA):** add it to your phone’s home screen or your
   desktop, and it opens instantly, even with no connection.
 
@@ -104,7 +106,8 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
   and a Content-Security-Policy blocks any other script or connection.
 - Everything you type, including imported files, is shown as plain text, never
   run as HTML, so a malicious `.md` file can’t execute code.
-- Entries are stored **unencrypted** in the browser’s storage. Anyone who can use
+- Entries, and the draft of an entry you haven’t saved yet, are stored
+  **unencrypted** in the browser’s storage. Anyone who can use
   your browser profile (or a browser extension with access to the page) could
   read them. The same goes for exported `.md` files, so keep those somewhere private.
 - Prefer opening it over `http://` (see above) or from a static host rather

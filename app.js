@@ -5,6 +5,7 @@
   "use strict";
 
   var STORAGE_KEY = "tices-log/entries";
+  var DRAFT_KEY = "tices-log/draft";
 
   // Field definitions drive the form, rendering, and markdown round-trip.
   // `label` is the Markdown key; keep these stable so old exports keep importing.
@@ -30,6 +31,8 @@
   var dtInput = document.getElementById("f-datetime");
   var submitBtn = document.getElementById("submit-btn");
   var cancelEditBtn = document.getElementById("cancel-edit");
+  var discardBtn = document.getElementById("discard-draft");
+  var draftNote = document.getElementById("draft-note");
   var entriesEl = document.getElementById("entries");
   var emptyEl = document.getElementById("empty-state");
   var countEl = document.getElementById("entry-count");
@@ -128,6 +131,63 @@
 
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  // --- Draft --------------------------------------------------------------
+  // What's being typed is kept in storage, so it survives the app being
+  // closed or killed in the background (common on phones) before saving.
+  function saveDraft() {
+    if (!dirty) return;
+    var draft = { id: idInput.value, datetime: dtInput.value };
+    FIELDS.forEach(function (f) {
+      var el = form.elements[f.key];
+      draft[f.key] = el ? el.value : "";
+    });
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* best effort */ }
+  }
+
+  function clearDraft() {
+    clearTimeout(draftTimer);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // Returns true when a draft was put back into the form.
+  function restoreDraft() {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== "object") return false;
+    var str = function (v) { return typeof v === "string" ? v : ""; };
+    var draft = { id: str(raw.id), datetime: str(raw.datetime) };
+    FIELDS.forEach(function (f) { draft[f.key] = str(raw[f.key]); });
+    var hasText = FIELDS.some(function (f) { return draft[f.key].trim(); });
+    if (!hasText) { clearDraft(); return false; }
+    // A draft of an edit whose entry no longer exists comes back as a new entry.
+    var editing = draft.id && entries.some(function (e) { return e.id === draft.id; });
+    idInput.value = editing ? draft.id : "";
+    dtInput.value = draft.datetime || nowLocalValue();
+    FIELDS.forEach(function (f) {
+      var el = form.elements[f.key];
+      if (el) el.value = draft[f.key];
+    });
+    if (draft.window || draft.reflection) document.querySelector(".reflection").open = true;
+    submitBtn.textContent = editing ? "Update entry" : "Save entry";
+    cancelEditBtn.hidden = !editing;
+    dirty = true;
+    updateDiscardButton();
+    // Said next to the form, where the restored text is, not in the log's notice area.
+    draftNote.hidden = false;
+    announce(draftNote.textContent);
+    return true;
+  }
+
+  var draftTimer;
+  function scheduleDraftSave() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 400);
+  }
+
+  function updateDiscardButton() {
+    discardBtn.hidden = !(dirty && !idInput.value);
   }
 
   // --- Date helpers -------------------------------------------------------
@@ -245,12 +305,15 @@
 
   function resetForm() {
     dirty = false;
+    draftNote.hidden = true;
+    clearDraft();
     showFormError(false);
     form.reset();
     idInput.value = "";
     dtInput.value = nowLocalValue();
     submitBtn.textContent = "Save entry";
     cancelEditBtn.hidden = true;
+    updateDiscardButton();
     document.querySelector(".reflection").open = false;
   }
 
@@ -277,7 +340,10 @@
     submitBtn.textContent = "Update entry";
     cancelEditBtn.hidden = false;
     dirty = false;
-    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    draftNote.hidden = true;
+    clearDraft();
+    updateDiscardButton();
+    form.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     dtInput.focus();
   }
 
@@ -299,6 +365,10 @@
         focusEntryAt(index);
         announce("Entry deleted.");
       });
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
   function focusEntryAt(index) {
@@ -343,7 +413,25 @@
   form.addEventListener("input", function () {
     dirty = true;
     if (!formError.hidden) showFormError(false);
+    updateDiscardButton();
+    scheduleDraftSave();
   });
+  discardBtn.addEventListener("click", function () {
+    resetForm();
+    triggerInput.focus();
+    announce("Draft discarded.");
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") {
+      saveDraft(); // don't wait for the debounce if the app is being left
+    } else if (!dirty && !idInput.value) {
+      // Coming back to an untouched form (e.g. the installed app resumed hours
+      // later): "When" should be now, not when the page was first opened.
+      dtInput.value = nowLocalValue();
+    }
+  });
+  window.addEventListener("pagehide", saveDraft);
   // Announce the number of matches once typing pauses, not on every keystroke.
   var searchTimer;
   searchEl.addEventListener("input", function () {
@@ -553,8 +641,8 @@
 
   // --- Init ---------------------------------------------------------------
   load();
-  resetForm();
   render();
+  if (!restoreDraft()) resetForm(); // resetForm would clear a saved draft
 
   // Offline support / installable app (needs http(s); skipped for file://).
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

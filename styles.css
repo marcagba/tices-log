@@ -172,6 +172,14 @@ select {
   resize: vertical;
 }
 
+/* Text areas grow with what's written (2 to 12 lines). Where field-sizing
+   isn't supported they keep their 2-row height and scroll, as before. */
+textarea {
+  field-sizing: content;
+  min-block-size: calc(2lh + 22px); /* 2 lines + padding + border */
+  max-block-size: calc(12lh + 22px);
+}
+
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
@@ -228,6 +236,13 @@ select:focus-visible {
 }
 .btn.danger-ghost { color: var(--danger); }
 .btn.danger-ghost:hover { border-color: var(--danger); }
+
+/* Shown above the form when an unsaved entry was brought back */
+.draft-note {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
 
 /* Form error */
 .form-error {
@@ -322,10 +337,19 @@ dialog::backdrop {
 /* Entries */
 .entries {
   list-style: none;
-  margin: 0;
+  margin: 20px 0 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
-.entry { padding: 18px 20px; }
+/* Skip layout and paint for entries scrolled out of view, so long logs stay
+   fast. The size hint (remembered once rendered) avoids scrollbar jumps. */
+.entry-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 240px;
+}
+.entry { padding: 18px 20px; margin: 0; }
 .entry-head {
   display: flex;
   align-items: center;
@@ -405,6 +429,12 @@ dialog::backdrop {
   font-size: 0.82rem;
 }
 .site-footer .note { font-weight: 600; }
+.site-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-footer a:hover { color: var(--text); }
 
 @media (max-width: 560px) {
   .entry-body { grid-template-columns: 1fr; gap: 2px; }
