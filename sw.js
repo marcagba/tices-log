@@ -1,18 +1,23 @@
 /* TICES Log service worker: makes the app work offline.
- * Strategy: stale-while-revalidate. Files are served from the cache
- * instantly, and refreshed from the network in the background, so a new
- * deploy shows up on the next launch without any manual cache bump.
- * Only the app's own files are cached; entries live in localStorage. */
-var CACHE = "tices-log-v1";
-var SHELL = [
-  "./",
-  "index.html",
-  "styles.css",
-  "app.js",
+ *
+ * Each release is cached as a whole, under its own name. A new release is
+ * downloaded completely (bypassing the browser's HTTP cache) before it takes
+ * over, so a page never mixes files from two releases; it shows on the next
+ * launch. Entries live in localStorage, never in this cache.
+ *
+ * VERSION must match the ?v= in index.html and the footer; run
+ * `node tools/check-version.js` before releasing. */
+var VERSION = "0.4.1";
+var CACHE = "tices-log-" + VERSION;
+var Q = "?v=" + VERSION;
+var PAGE = "./";
+var FILES = [
+  "styles.css" + Q,
+  "app.js" + Q,
+  "manifest.webmanifest",
   "fonts/atkinson-hyperlegible-next-latin-400-normal.woff2",
   "fonts/atkinson-hyperlegible-next-latin-700-normal.woff2",
   "fonts/literata-latin-wght-normal.woff2",
-  "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -20,18 +25,42 @@ var SHELL = [
   "icons/apple-touch-icon.png"
 ];
 
+function fresh(url) {
+  return fetch(new Request(url, { cache: "reload" })).then(function (res) {
+    if (!res.ok) throw new Error(url + ": HTTP " + res.status);
+    return res;
+  });
+}
+
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (cache) { return cache.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (cache) {
+      // Right after a deploy, a CDN can still hand out the previous page.
+      // Only accept the page that belongs to this release; otherwise the
+      // install fails, the current release keeps working, and the browser
+      // tries again on a later visit.
+      var page = fresh(PAGE).then(function (res) {
+        return res.clone().text().then(function (html) {
+          if (html.indexOf("styles.css" + Q) === -1) {
+            throw new Error("index.html is not release " + VERSION + " yet");
+          }
+          return cache.put(PAGE, res);
+        });
+      });
+      var files = Promise.all(FILES.map(function (url) {
+        return fresh(url).then(function (res) { return cache.put(url, res); });
+      }));
+      return Promise.all([page, files]);
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) {
+        return k.indexOf("tices-log-") === 0 && k !== CACHE;
+      }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -41,24 +70,15 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // "/" and "/index.html" share one cache entry; any other file (e.g. the
-  // sample .md opened directly) is cached under its own URL.
+  // "/" and "/index.html" are the same page. Anything not in this release's
+  // cache (the sample .md, a file from an older page) goes to the network.
   var isAppPage = req.mode === "navigate" &&
     (/\/$/.test(url.pathname) || /\/index\.html$/.test(url.pathname));
-  var key = isAppPage ? "./" : req;
 
   event.respondWith(
     caches.open(CACHE).then(function (cache) {
-      return cache.match(key, { ignoreSearch: true }).then(function (cached) {
-        var network = fetch(req).then(function (res) {
-          if (res && res.ok && res.type === "basic" && !res.redirected) cache.put(key, res.clone());
-          return res;
-        }).catch(function () { return cached; });
-        if (cached) {
-          event.waitUntil(network); // refresh in the background
-          return cached;
-        }
-        return network;
+      return cache.match(isAppPage ? PAGE : req).then(function (hit) {
+        return hit || fetch(req);
       });
     })
   );
