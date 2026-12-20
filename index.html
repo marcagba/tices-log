@@ -96,6 +96,11 @@
           </div>
         </details>
 
+        <p id="form-error" class="form-error" hidden>
+          <span aria-hidden="true">⚠︎</span>
+          Add at least one of Trigger, Image, Cognition, Emotion or Sensation before saving.
+        </p>
+
         <div class="form-actions">
           <button type="submit" class="btn primary" id="submit-btn">Save entry</button>
           <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel edit</button>
@@ -121,6 +126,8 @@
         </div>
       </div>
 
+      <p id="notice" class="notice" hidden></p>
+
       <ul id="entries" class="entries" role="list"></ul>
 
       <p id="empty-state" class="empty">
@@ -143,6 +150,17 @@
       <p class="note">Your log is stored only in this browser. Export regularly to keep a backup.</p>
     </div>
   </footer>
+
+  <!-- Confirmation for destructive actions. Cancel is focused first, so a
+       stray Enter never deletes anything. -->
+  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h1 id="confirm-title"></h1>
+    <p id="confirm-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="btn danger" id="confirm-ok">Delete</button>
+    </form>
+  </dialog>
 
   <template id="entry-template">
     <li class="entry-item">

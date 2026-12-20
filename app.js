@@ -36,6 +36,11 @@
   var searchEl = document.getElementById("search");
   var tpl = document.getElementById("entry-template");
   var announcer = document.getElementById("announcer");
+  var noticeEl = document.getElementById("notice");
+  var formError = document.getElementById("form-error");
+  var dialog = document.getElementById("confirm-dialog");
+  var triggerInput = document.getElementById("f-trigger");
+  var dirty = false; // the form holds changes that haven't been saved
 
   // --- Announcements -------------------------------------------------------
   // One polite live region for the whole page. Clearing first makes a repeated
@@ -43,6 +48,39 @@
   function announce(message) {
     announcer.textContent = "";
     setTimeout(function () { announcer.textContent = message; }, 50);
+  }
+
+  // Visible result message (import, export, storage problems), also announced.
+  // Errors stay until the next message; confirmations fade after a while,
+  // since the entry count already shows their effect.
+  var noticeTimer;
+  function notify(message, isError) {
+    clearTimeout(noticeTimer);
+    noticeEl.textContent = message;
+    noticeEl.classList.toggle("is-error", !!isError);
+    noticeEl.hidden = false;
+    announce(message);
+    if (!isError) noticeTimer = setTimeout(function () { noticeEl.hidden = true; }, 10000);
+  }
+
+  // Native modal confirmation. Resolves true only when the confirm button was
+  // used; Esc, the back gesture and Cancel all resolve false.
+  function confirmAction(title, message, confirmLabel) {
+    if (typeof dialog.showModal !== "function") {
+      return Promise.resolve(window.confirm(title + "\n\n" + message));
+    }
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-message").textContent = message;
+    document.getElementById("confirm-ok").textContent = confirmLabel;
+    dialog.returnValue = "";
+    return new Promise(function (resolve) {
+      dialog.addEventListener("close", function () {
+        var ok = dialog.returnValue === "confirm";
+        dialog.returnValue = ""; // Esc sets no value; don't let a stale one leak
+        resolve(ok);
+      }, { once: true });
+      dialog.showModal();
+    });
   }
 
   // --- Persistence --------------------------------------------------------
@@ -69,7 +107,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     } catch (e) {
-      alert("Could not save to this browser's storage. Your changes may not persist.");
+      notify("Couldn’t save to this browser’s storage, so this change may be lost when you close the app. Export your log to keep a copy.", true);
     }
     requestPersistence();
   }
@@ -198,7 +236,16 @@
   }
 
   // --- Form handling ------------------------------------------------------
+  function showFormError(show) {
+    formError.hidden = !show;
+    triggerInput.setAttribute("aria-describedby", show ? "hint-trigger form-error" : "hint-trigger");
+    if (show) triggerInput.setAttribute("aria-invalid", "true");
+    else triggerInput.removeAttribute("aria-invalid");
+  }
+
   function resetForm() {
+    dirty = false;
+    showFormError(false);
     form.reset();
     idInput.value = "";
     dtInput.value = nowLocalValue();
@@ -207,9 +254,19 @@
     document.querySelector(".reflection").open = false;
   }
 
+  // Loading another entry into the form would silently throw away what's
+  // being typed, so ask first.
   function startEdit(id) {
+    if (!dirty || idInput.value === id) return loadIntoForm(id);
+    confirmAction("Discard your unsaved changes?",
+      "What you’ve typed in the form will be lost.", "Discard")
+      .then(function (ok) { if (ok) loadIntoForm(id); });
+  }
+
+  function loadIntoForm(id) {
     var en = entries.find(function (e) { return e.id === id; });
     if (!en) return;
+    showFormError(false);
     idInput.value = en.id;
     dtInput.value = en.datetime || nowLocalValue();
     FIELDS.forEach(function (f) {
@@ -219,6 +276,7 @@
     if (en.window || en.reflection) document.querySelector(".reflection").open = true;
     submitBtn.textContent = "Update entry";
     cancelEditBtn.hidden = false;
+    dirty = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
     dtInput.focus();
   }
@@ -226,11 +284,28 @@
   function removeEntry(id) {
     var en = entries.find(function (e) { return e.id === id; });
     var when = en ? formatWhen(en.datetime) : "this entry";
-    if (!confirm("Delete the entry from " + when + "? This cannot be undone.")) return;
-    entries = entries.filter(function (e) { return e.id !== id; });
-    save();
-    render();
-    announce("Entry deleted.");
+    confirmAction("Delete this entry?",
+      "The entry from " + when + " will be removed. This can’t be undone.", "Delete")
+      .then(function (ok) {
+        if (!ok) return;
+        // Remember where it sat, so focus can land on its neighbour instead
+        // of being lost with the removed button.
+        var items = Array.prototype.slice.call(entriesEl.children);
+        var index = items.findIndex(function (li) { return li.dataset.id === id; });
+        entries = entries.filter(function (e) { return e.id !== id; });
+        if (idInput.value === id) resetForm();
+        save();
+        render();
+        focusEntryAt(index);
+        announce("Entry deleted.");
+      });
+  }
+
+  function focusEntryAt(index) {
+    var items = entriesEl.children;
+    var target = items[Math.min(index, items.length - 1)];
+    var heading = target ? target.querySelector(".entry-when") : document.getElementById("log-heading");
+    heading.focus();
   }
 
   form.addEventListener("submit", function (e) {
@@ -245,7 +320,8 @@
     });
 
     if (!hasContent) {
-      alert("Add at least one of Trigger, Image, Cognition, Emotion or Sensation before saving.");
+      showFormError(true);
+      triggerInput.focus();
       return;
     }
 
@@ -264,6 +340,10 @@
   });
 
   cancelEditBtn.addEventListener("click", resetForm);
+  form.addEventListener("input", function () {
+    dirty = true;
+    if (!formError.hidden) showFormError(false);
+  });
   // Announce the number of matches once typing pauses, not on every keystroke.
   var searchTimer;
   searchEl.addEventListener("input", function () {
@@ -310,14 +390,38 @@
 
   function exportMarkdown() {
     if (entries.length === 0) {
-      alert("There are no entries to export yet.");
+      notify("There are no entries to export yet.", true);
       return;
     }
-    var blob = new Blob([buildMarkdown()], { type: "text/markdown;charset=utf-8" });
+    var name = "tices-log-" + nowLocalValue().slice(0, 10) + ".md";
+    var text = buildMarkdown();
+    var done = "Exported " + plural(entries.length, "entry", "entries") + " to " + name + ".";
+
+    // On phones and tablets, the share sheet is the reliable way to save a
+    // file (Files, Mail, Drive…), notably from an installed app on iOS.
+    var file = null;
+    try { file = new File([text], name, { type: "text/markdown" }); } catch (e) { /* old browsers */ }
+    var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (file && touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "TICES Log" })
+        .then(function () { notify(done); })
+        .catch(function (err) {
+          if (err && err.name === "AbortError") return; // the user closed the sheet
+          download(text, name);
+          notify(done);
+        });
+      return;
+    }
+    download(text, name);
+    notify(done);
+  }
+
+  function download(text, name) {
+    var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "tices-log-" + nowLocalValue().slice(0, 10) + ".md";
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -393,7 +497,7 @@
   function importMarkdown(text) {
     var parsed = parseMarkdown(text);
     if (parsed.length === 0) {
-      alert("No TICES entries were found in that file.");
+      notify("No TICES entries were found in that file.", true);
       return;
     }
     // De-duplicate against existing entries by datetime + trigger.
@@ -412,8 +516,8 @@
     save();
     render();
     var skipped = parsed.length - added;
-    alert("Imported " + added + (added === 1 ? " entry" : " entries") +
-      (skipped ? " · " + skipped + " duplicate" + (skipped === 1 ? "" : "s") + " skipped" : "") + ".");
+    notify("Imported " + plural(added, "entry", "entries") +
+      (skipped ? " · " + plural(skipped, "duplicate", "duplicates") + " skipped" : "") + ".");
   }
 
   // --- Toolbar wiring ------------------------------------------------------
@@ -428,18 +532,23 @@
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () { importMarkdown(String(reader.result || "")); };
-    reader.onerror = function () { alert("Could not read that file."); };
+    reader.onerror = function () { notify("Couldn’t read that file.", true); };
     reader.readAsText(file);
     importInput.value = "";
   });
 
   document.getElementById("clear-btn").addEventListener("click", function () {
     if (entries.length === 0) return;
-    if (!confirm("Delete all " + entries.length + " entries? Export first if you want a backup. This cannot be undone.")) return;
-    entries = [];
-    save();
-    render();
-    announce("All entries deleted.");
+    confirmAction("Delete all " + plural(entries.length, "entry", "entries") + "?",
+      "Export first if you want a backup. This can’t be undone.", "Delete all")
+      .then(function (ok) {
+        if (!ok) return;
+        entries = [];
+        save();
+        render();
+        document.getElementById("log-heading").focus();
+        announce("All entries deleted.");
+      });
   });
 
   // --- Init ---------------------------------------------------------------
