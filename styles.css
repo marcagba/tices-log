@@ -429,6 +429,12 @@ dialog::backdrop {
   font-size: 0.82rem;
 }
 .site-footer .note { font-weight: 600; }
+.site-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-footer a:hover { color: var(--text); }
 
 @media (max-width: 560px) {
   .entry-body { grid-template-columns: 1fr; gap: 2px; }

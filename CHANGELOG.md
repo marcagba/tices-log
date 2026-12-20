@@ -9,8 +9,16 @@ merged into `main`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+Pull requests [#3](https://github.com/marcagba/tices-log/pull/3),
+[#4](https://github.com/marcagba/tices-log/pull/4) and
+[#5](https://github.com/marcagba/tices-log/pull/5).
+
 ### Added
 
+- The version number is shown at the bottom of the page, with a link to
+  this changelog.
 - Unsaved entries are kept as a draft: what you type is saved in the
   browser after a short pause, and at once when the app is hidden or
   closed. It comes back on the next visit, with a note above the form.
@@ -130,6 +138,7 @@ version.
   ignored, instead of being stored under an "undefined" key.
 - Field labels line up with the top of multi-line answers.
 
-[Unreleased]: https://github.com/marcagba/tices-log/compare/dd81183...main
-[0.2.0]: https://github.com/marcagba/tices-log/compare/037caa9...dd81183
-[0.1.0]: https://github.com/marcagba/tices-log/compare/b075833...037caa9
+[Unreleased]: https://github.com/marcagba/tices-log/compare/v0.3.0...main
+[0.3.0]: https://github.com/marcagba/tices-log/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/marcagba/tices-log/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/marcagba/tices-log/releases/tag/v0.1.0
