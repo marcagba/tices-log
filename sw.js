@@ -7,7 +7,7 @@
  * "Reload" in the page. Entries live in localStorage, never in this cache.
  *
  * VERSION must match index.html and the changelog; run
- * `node tools/check-version.js` before releasing. */
+ * `node tools/check-version.mjs` before releasing. */
 var VERSION = "0.4.1";
 var CACHE = "tices-log-" + VERSION;
 var Q = "?v=" + VERSION;

@@ -134,7 +134,7 @@ mix files from two versions or never update:
   the footer link in `index.html`;
 - the latest `## [x.y.z] - date` heading in `CHANGELOG.md`.
 
-`node tools/check-version.js` checks all of them, and that every file the
+`node tools/check-version.mjs` checks all of them, and that every file the
 service worker caches exists. Run it before releasing.
 
 ## Credits

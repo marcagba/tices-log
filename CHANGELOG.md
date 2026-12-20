@@ -30,7 +30,7 @@ merged into `main`.
   ([#12](https://github.com/marcagba/tices-log/issues/12)).
 - The installed app looks for a new version when it comes back to the
   foreground.
-- `tools/check-version.js` checks that every place holding the version
+- `tools/check-version.mjs` checks that every place holding the version
   agrees; see "Releasing a version" in the README.
 
 ## [0.4.0] - 2026-12-20

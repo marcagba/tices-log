@@ -708,7 +708,7 @@
   });
 
   // --- App updates --------------------------------------------------------
-  // The version comes from <html data-version>; tools/check-version.js keeps
+  // The version comes from <html data-version>; tools/check-version.mjs keeps
   // it in step with the service worker and the changelog.
   var APP_VERSION = document.documentElement.getAttribute("data-version") || "";
   var SEEN_KEY = "tices-log/seen-version";
