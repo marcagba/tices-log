@@ -1,15 +1,15 @@
 /* TICES Log — minimalist self-monitoring tool.
  * Entries are stored only in this browser (localStorage) and can be
  * exported / imported as Markdown for backup and portability. */
-(function () {
+(() => {
   "use strict";
 
-  var STORAGE_KEY = "tices-log/entries";
-  var DRAFT_KEY = "tices-log/draft";
+  const STORAGE_KEY = "tices-log/entries";
+  const DRAFT_KEY = "tices-log/draft";
 
   // Field definitions drive the form, rendering, and markdown round-trip.
   // `label` is the Markdown key; keep these stable so old exports keep importing.
-  var FIELDS = [
+  const FIELDS = [
     { key: "trigger", label: "Trigger", tag: "T" },
     { key: "image", label: "Image", tag: "I" },
     { key: "cognition", label: "Cognition", tag: "C" },
@@ -20,50 +20,50 @@
   ];
   // Prototype-less map so labels like "constructor" or "__proto__" in an
   // imported file never resolve to inherited Object properties.
-  var FIELD_BY_LABEL = Object.create(null);
-  FIELDS.forEach(function (f) { FIELD_BY_LABEL[f.label.toLowerCase()] = f; });
+  const FIELD_BY_LABEL = Object.create(null);
+  FIELDS.forEach(f => { FIELD_BY_LABEL[f.label.toLowerCase()] = f; });
 
-  var entries = [];
+  let entries = [];
 
   // --- Elements -----------------------------------------------------------
-  var form = document.getElementById("entry-form");
-  var idInput = document.getElementById("entry-id");
-  var dtInput = document.getElementById("f-datetime");
-  var submitBtn = document.getElementById("submit-btn");
-  var cancelEditBtn = document.getElementById("cancel-edit");
-  var discardBtn = document.getElementById("discard-draft");
-  var draftNote = document.getElementById("draft-note");
-  var entriesEl = document.getElementById("entries");
-  var emptyEl = document.getElementById("empty-state");
-  var countEl = document.getElementById("entry-count");
-  var searchEl = document.getElementById("search");
-  var tpl = document.getElementById("entry-template");
-  var announcer = document.getElementById("announcer");
-  var noticeEl = document.getElementById("notice");
-  var formError = document.getElementById("form-error");
-  var dialog = document.getElementById("confirm-dialog");
-  var triggerInput = document.getElementById("f-trigger");
-  var dirty = false; // the form holds changes that haven't been saved
+  const form = document.getElementById("entry-form");
+  const idInput = document.getElementById("entry-id");
+  const dtInput = document.getElementById("f-datetime");
+  const submitBtn = document.getElementById("submit-btn");
+  const cancelEditBtn = document.getElementById("cancel-edit");
+  const discardBtn = document.getElementById("discard-draft");
+  const draftNote = document.getElementById("draft-note");
+  const entriesEl = document.getElementById("entries");
+  const emptyEl = document.getElementById("empty-state");
+  const countEl = document.getElementById("entry-count");
+  const searchEl = document.getElementById("search");
+  const tpl = document.getElementById("entry-template");
+  const announcer = document.getElementById("announcer");
+  const noticeEl = document.getElementById("notice");
+  const formError = document.getElementById("form-error");
+  const dialog = document.getElementById("confirm-dialog");
+  const triggerInput = document.getElementById("f-trigger");
+  let dirty = false; // the form holds changes that haven't been saved
 
   // --- Announcements -------------------------------------------------------
   // One polite live region for the whole page. Clearing first makes a repeated
   // message ("Entry saved.") announce again.
   function announce(message) {
     announcer.textContent = "";
-    setTimeout(function () { announcer.textContent = message; }, 50);
+    setTimeout(() => { announcer.textContent = message; }, 50);
   }
 
   // Visible result message (import, export, storage problems), also announced.
   // Errors stay until the next message; confirmations fade after a while,
   // since the entry count already shows their effect.
-  var noticeTimer;
+  let noticeTimer;
   function notify(message, isError) {
     clearTimeout(noticeTimer);
     noticeEl.textContent = message;
     noticeEl.classList.toggle("is-error", !!isError);
     noticeEl.hidden = false;
     announce(message);
-    if (!isError) noticeTimer = setTimeout(function () { noticeEl.hidden = true; }, 10000);
+    if (!isError) noticeTimer = setTimeout(() => { noticeEl.hidden = true; }, 10000);
   }
 
   // Native modal confirmation. Resolves true only when the confirm button was
@@ -76,9 +76,9 @@
     document.getElementById("confirm-message").textContent = message;
     document.getElementById("confirm-ok").textContent = confirmLabel;
     dialog.returnValue = "";
-    return new Promise(function (resolve) {
-      dialog.addEventListener("close", function () {
-        var ok = dialog.returnValue === "confirm";
+    return new Promise(resolve => {
+      dialog.addEventListener("close", () => {
+        const ok = dialog.returnValue === "confirm";
         dialog.returnValue = ""; // Esc sets no value; don't let a stale one leak
         resolve(ok);
       }, { once: true });
@@ -89,8 +89,8 @@
   // --- Persistence --------------------------------------------------------
   function load() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      var parsed = raw ? JSON.parse(raw) : [];
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
       entries = Array.isArray(parsed) ? parsed.map(sanitizeEntry).filter(Boolean) : [];
     } catch (e) {
       entries = [];
@@ -100,9 +100,9 @@
   // Keep only known keys as strings, so corrupted storage can't break rendering.
   function sanitizeEntry(raw) {
     if (!raw || typeof raw !== "object") return null;
-    var str = function (v) { return typeof v === "string" ? v : ""; };
-    var en = { id: str(raw.id) || uid(), datetime: str(raw.datetime) };
-    FIELDS.forEach(function (f) { en[f.key] = str(raw[f.key]); });
+    const str = v => typeof v === "string" ? v : "";
+    const en = { id: str(raw.id) || uid(), datetime: str(raw.datetime) };
+    FIELDS.forEach(f => { en[f.key] = str(raw[f.key]); });
     return en;
   }
 
@@ -118,14 +118,14 @@
   // Ask the browser not to evict the log under storage pressure (e.g. Safari
   // clears data of sites unused for 7 days). Asked once, after the first save,
   // so browsers that show a prompt do it at a meaningful moment.
-  var persistenceAsked = false;
+  let persistenceAsked = false;
   function requestPersistence() {
     if (persistenceAsked || !entries.length) return;
     persistenceAsked = true;
     if (navigator.storage && navigator.storage.persist) {
-      navigator.storage.persisted().then(function (already) {
+      navigator.storage.persisted().then(already => {
         if (!already) return navigator.storage.persist();
-      }).catch(function () {});
+      }).catch(() => {});
     }
   }
 
@@ -138,9 +138,9 @@
   // closed or killed in the background (common on phones) before saving.
   function saveDraft() {
     if (!dirty) return;
-    var draft = { id: idInput.value, datetime: dtInput.value };
-    FIELDS.forEach(function (f) {
-      var el = form.elements[f.key];
+    const draft = { id: idInput.value, datetime: dtInput.value };
+    FIELDS.forEach(f => {
+      const el = form.elements[f.key];
       draft[f.key] = el ? el.value : "";
     });
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* best effort */ }
@@ -153,20 +153,20 @@
 
   // Returns true when a draft was put back into the form.
   function restoreDraft() {
-    var raw;
+    let raw;
     try { raw = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) { raw = null; }
     if (!raw || typeof raw !== "object") return false;
-    var str = function (v) { return typeof v === "string" ? v : ""; };
-    var draft = { id: str(raw.id), datetime: str(raw.datetime) };
-    FIELDS.forEach(function (f) { draft[f.key] = str(raw[f.key]); });
-    var hasText = FIELDS.some(function (f) { return draft[f.key].trim(); });
+    const str = v => typeof v === "string" ? v : "";
+    const draft = { id: str(raw.id), datetime: str(raw.datetime) };
+    FIELDS.forEach(f => { draft[f.key] = str(raw[f.key]); });
+    const hasText = FIELDS.some(f => draft[f.key].trim());
     if (!hasText) { clearDraft(); return false; }
     // A draft of an edit whose entry no longer exists comes back as a new entry.
-    var editing = draft.id && entries.some(function (e) { return e.id === draft.id; });
+    const editing = draft.id && entries.some(e => e.id === draft.id);
     idInput.value = editing ? draft.id : "";
     dtInput.value = draft.datetime || nowLocalValue();
-    FIELDS.forEach(function (f) {
-      var el = form.elements[f.key];
+    FIELDS.forEach(f => {
+      const el = form.elements[f.key];
       if (el) el.value = draft[f.key];
     });
     if (draft.window || draft.reflection) document.querySelector(".reflection").open = true;
@@ -180,7 +180,7 @@
     return true;
   }
 
-  var draftTimer;
+  let draftTimer;
   function scheduleDraftSave() {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(saveDraft, 400);
@@ -193,21 +193,21 @@
   // --- Date helpers -------------------------------------------------------
   // Entries store a local "YYYY-MM-DDTHH:MM" string (no timezone shifting).
   function nowLocalValue() {
-    var d = new Date();
-    var pad = function (n) { return String(n).padStart(2, "0"); };
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
       "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
   function formatWhen(value) {
     if (!value) return "Undated";
-    var parts = value.split("T");
-    var dateStr = parts[0];
-    var timeStr = parts[1] || "";
-    var d = new Date(dateStr + "T" + (timeStr || "00:00"));
+    const parts = value.split("T");
+    const dateStr = parts[0];
+    const timeStr = parts[1] || "";
+    const d = new Date(dateStr + "T" + (timeStr || "00:00"));
     if (isNaN(d.getTime())) return value.replace("T", " ");
-    var opts = { weekday: "short", year: "numeric", month: "short", day: "numeric" };
-    var out = d.toLocaleDateString(undefined, opts);
+    const opts = { weekday: "short", year: "numeric", month: "short", day: "numeric" };
+    let out = d.toLocaleDateString(undefined, opts);
     if (timeStr) {
       out += ", " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     }
@@ -216,48 +216,45 @@
 
   function parseLocal(value) {
     if (!value) return null;
-    var parts = value.split("T");
-    var d = new Date(parts[0] + "T" + (parts[1] || "00:00"));
+    const parts = value.split("T");
+    const d = new Date(parts[0] + "T" + (parts[1] || "00:00"));
     return isNaN(d.getTime()) ? null : d;
   }
 
   function formatDay(value) {
-    var d = parseLocal(value);
+    const d = parseLocal(value);
     if (!d) return "Undated";
-    var opts = { weekday: "long", day: "numeric", month: "long" };
+    const opts = { weekday: "long", day: "numeric", month: "long" };
     if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
     return d.toLocaleDateString(undefined, opts);
   }
 
   function formatTime(value) {
-    var d = parseLocal(value);
-    if (!d || value.indexOf("T") === -1) return "";
+    const d = parseLocal(value);
+    if (!d || !value.includes("T")) return "";
     return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   }
 
   // --- Rendering ----------------------------------------------------------
   function render() {
-    var query = searchEl.value.trim().toLowerCase();
-    var sorted = entries.slice().sort(function (a, b) {
-      return (b.datetime || "").localeCompare(a.datetime || "");
-    });
+    const query = searchEl.value.trim().toLowerCase();
+    const sorted = entries.slice().sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
 
-    var visible = sorted.filter(function (en) {
+    const visible = sorted.filter(en => {
       if (!query) return true;
-      return FIELDS.some(function (f) {
-        return (en[f.key] || "").toLowerCase().indexOf(query) !== -1;
-      }) || formatWhen(en.datetime).toLowerCase().indexOf(query) !== -1;
+      return FIELDS.some(f => (en[f.key] || "").toLowerCase().includes(query)) ||
+        formatWhen(en.datetime).toLowerCase().includes(query);
     });
 
-    var frag = document.createDocumentFragment();
-    var lastDay = null;
-    visible.forEach(function (en) {
-      var node = buildEntryNode(en);
+    const frag = document.createDocumentFragment();
+    let lastDay = null;
+    visible.forEach(en => {
+      const node = buildEntryNode(en);
       // Entries are grouped by day: the first entry of each day carries the
       // day's heading.
-      var day = formatDay(en.datetime);
+      const day = formatDay(en.datetime);
       if (day !== lastDay) {
-        var h = document.createElement("h3");
+        const h = document.createElement("h3");
         h.className = "day";
         h.textContent = day;
         node.insertBefore(h, node.firstChild);
@@ -267,7 +264,7 @@
     });
     entriesEl.replaceChildren(frag);
 
-    var total = entries.length;
+    const total = entries.length;
     countEl.textContent = plural(total, "entry", "entries") +
       (query && visible.length !== total ? ", " + visible.length + " shown" : "");
 
@@ -289,7 +286,7 @@
     return n + " " + (n === 1 ? one : many);
   }
 
-  var WINDOW_LABELS = {
+  const WINDOW_LABELS = {
     Within: "Within my window",
     Edge: "At the edge",
     Outside: "Outside my window",
@@ -298,38 +295,38 @@
 
   // Three bands, top to bottom: hyperarousal, the window, hypoarousal.
   function windowGlyph(value) {
-    var g = document.createElement("span");
+    const g = document.createElement("span");
     g.className = "wot " + String(value).toLowerCase();
     g.setAttribute("aria-hidden", "true");
-    for (var i = 0; i < 3; i++) g.appendChild(document.createElement("i"));
+    for (let i = 0; i < 3; i++) g.appendChild(document.createElement("i"));
     return g;
   }
 
   function buildEntryNode(en) {
-    var node = tpl.content.firstElementChild.cloneNode(true);
-    var when = formatWhen(en.datetime);
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    const when = formatWhen(en.datetime);
     node.dataset.id = en.id;
-    var time = node.querySelector(".entry-when time");
+    const time = node.querySelector(".entry-when time");
     time.textContent = formatTime(en.datetime) || "—";
     if (en.datetime) time.dateTime = en.datetime;
     node.querySelector(".when-full").textContent = ", " + formatDay(en.datetime);
-    node.querySelectorAll(".when-label").forEach(function (el) { el.textContent = when; });
+    node.querySelectorAll(".when-label").forEach(el => { el.textContent = when; });
 
-    var content = node.querySelector(".entry-content");
-    var tices = node.querySelector(".entry-tices");
-    var after = null;
-    FIELDS.forEach(function (f) {
-      var value = (en[f.key] || "").trim();
+    const content = node.querySelector(".entry-content");
+    const tices = node.querySelector(".entry-tices");
+    let after = null;
+    FIELDS.forEach(f => {
+      const value = (en[f.key] || "").trim();
       if (!value) return;
 
-      var dt = document.createElement("dt");
-      var dd = document.createElement("dd");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
       if (f.tag) {
         // The letter is what you see; the full name is what screen readers hear.
-        var letter = document.createElement("span");
+        const letter = document.createElement("span");
         letter.setAttribute("aria-hidden", "true");
         letter.textContent = f.tag;
-        var name = document.createElement("span");
+        const name = document.createElement("span");
         name.className = "visually-hidden";
         name.textContent = f.label;
         dt.appendChild(letter);
@@ -358,8 +355,8 @@
     });
     if (!tices.children.length) tices.remove();
 
-    node.querySelector(".edit").addEventListener("click", function () { startEdit(en.id); });
-    node.querySelector(".delete").addEventListener("click", function () { removeEntry(en.id); });
+    node.querySelector(".edit").addEventListener("click", () => { startEdit(en.id); });
+    node.querySelector(".delete").addEventListener("click", () => { removeEntry(en.id); });
     return node;
   }
 
@@ -391,17 +388,17 @@
     if (!dirty || idInput.value === id) return loadIntoForm(id);
     confirmAction("Discard your unsaved changes?",
       "What you’ve typed in the form will be lost.", "Discard")
-      .then(function (ok) { if (ok) loadIntoForm(id); });
+      .then(ok => { if (ok) loadIntoForm(id); });
   }
 
   function loadIntoForm(id) {
-    var en = entries.find(function (e) { return e.id === id; });
+    const en = entries.find(e => e.id === id);
     if (!en) return;
     showFormError(false);
     idInput.value = en.id;
     dtInput.value = en.datetime || nowLocalValue();
-    FIELDS.forEach(function (f) {
-      var el = form.elements[f.key];
+    FIELDS.forEach(f => {
+      const el = form.elements[f.key];
       if (el) el.value = en[f.key] || "";
     });
     if (en.window || en.reflection) document.querySelector(".reflection").open = true;
@@ -416,17 +413,17 @@
   }
 
   function removeEntry(id) {
-    var en = entries.find(function (e) { return e.id === id; });
-    var when = en ? formatWhen(en.datetime) : "this entry";
+    const en = entries.find(e => e.id === id);
+    const when = en ? formatWhen(en.datetime) : "this entry";
     confirmAction("Delete this entry?",
       "The entry from " + when + " will be removed. This can’t be undone.", "Delete")
-      .then(function (ok) {
+      .then(ok => {
         if (!ok) return;
         // Remember where it sat, so focus can land on its neighbour instead
         // of being lost with the removed button.
-        var items = Array.prototype.slice.call(entriesEl.children);
-        var index = items.findIndex(function (li) { return li.dataset.id === id; });
-        entries = entries.filter(function (e) { return e.id !== id; });
+        const items = Array.from(entriesEl.children);
+        const index = items.findIndex(li => li.dataset.id === id);
+        entries = entries.filter(e => e.id !== id);
         if (idInput.value === id) resetForm();
         save();
         render();
@@ -440,19 +437,19 @@
   }
 
   function focusEntryAt(index) {
-    var items = entriesEl.children;
-    var target = items[Math.min(index, items.length - 1)];
-    var heading = target ? target.querySelector(".entry-when") : document.getElementById("log-heading");
+    const items = entriesEl.children;
+    const target = items[Math.min(index, items.length - 1)];
+    const heading = target ? target.querySelector(".entry-when") : document.getElementById("log-heading");
     heading.focus();
   }
 
-  form.addEventListener("submit", function (e) {
+  form.addEventListener("submit", e => {
     e.preventDefault();
-    var data = { datetime: dtInput.value || nowLocalValue() };
-    var hasContent = false;
-    FIELDS.forEach(function (f) {
-      var el = form.elements[f.key];
-      var val = el ? el.value.trim() : "";
+    const data = { datetime: dtInput.value || nowLocalValue() };
+    let hasContent = false;
+    FIELDS.forEach(f => {
+      const el = form.elements[f.key];
+      const val = el ? el.value.trim() : "";
       data[f.key] = val;
       if (f.key !== "window" && val) hasContent = true;
     });
@@ -463,9 +460,9 @@
       return;
     }
 
-    var editingId = idInput.value;
+    const editingId = idInput.value;
     if (editingId) {
-      var idx = entries.findIndex(function (en) { return en.id === editingId; });
+      const idx = entries.findIndex(en => en.id === editingId);
       if (idx !== -1) entries[idx] = Object.assign({}, entries[idx], data);
     } else {
       data.id = uid();
@@ -478,19 +475,19 @@
   });
 
   cancelEditBtn.addEventListener("click", resetForm);
-  form.addEventListener("input", function () {
+  form.addEventListener("input", () => {
     dirty = true;
     if (!formError.hidden) showFormError(false);
     updateDiscardButton();
     scheduleDraftSave();
   });
-  discardBtn.addEventListener("click", function () {
+  discardBtn.addEventListener("click", () => {
     resetForm();
     triggerInput.focus();
     announce("Draft discarded.");
   });
 
-  document.addEventListener("visibilitychange", function () {
+  document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       saveDraft(); // don't wait for the debounce if the app is being left
     } else if (!dirty && !idInput.value) {
@@ -501,36 +498,34 @@
   });
   window.addEventListener("pagehide", saveDraft);
   // Announce the number of matches once typing pauses, not on every keystroke.
-  var searchTimer;
-  searchEl.addEventListener("input", function () {
-    var r = render();
+  let searchTimer;
+  searchEl.addEventListener("input", () => {
+    const r = render();
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () {
+    searchTimer = setTimeout(() => {
       announce(r.query ? r.shown + " of " + plural(r.total, "entry", "entries") + " match." : "Showing all entries.");
     }, 500);
   });
 
   // --- Markdown export ----------------------------------------------------
   function entryToMarkdown(en) {
-    var lines = ["## " + (en.datetime ? en.datetime.replace("T", " ") : "Undated"), ""];
-    FIELDS.forEach(function (f) {
-      var val = (en[f.key] || "").trim();
+    const lines = ["## " + (en.datetime ? en.datetime.replace("T", " ") : "Undated"), ""];
+    FIELDS.forEach(f => {
+      const val = (en[f.key] || "").trim();
       if (!val) return;
       // Extra lines become indented continuation lines of the same list item,
       // which the importer reads back into the field (blank lines collapse).
-      var parts = val.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      const parts = val.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       lines.push("- **" + f.label + ":** " + parts[0]);
-      parts.slice(1).forEach(function (p) { lines.push("  " + p); });
+      parts.slice(1).forEach(p => { lines.push("  " + p); });
     });
     lines.push("");
     return lines.join("\n");
   }
 
   function buildMarkdown() {
-    var sorted = entries.slice().sort(function (a, b) {
-      return (b.datetime || "").localeCompare(a.datetime || "");
-    });
-    var head = [
+    const sorted = entries.slice().sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    const head = [
       "# 🧩 TICES Log",
       "",
       "Tracking Triggers, Images, Cognitions, Emotions & Sensations.",
@@ -549,19 +544,19 @@
       notify("There are no entries to export yet.", true);
       return;
     }
-    var name = "tices-log-" + nowLocalValue().slice(0, 10) + ".md";
-    var text = buildMarkdown();
-    var done = "Exported " + plural(entries.length, "entry", "entries") + " to " + name + ".";
+    const name = "tices-log-" + nowLocalValue().slice(0, 10) + ".md";
+    const text = buildMarkdown();
+    const done = "Exported " + plural(entries.length, "entry", "entries") + " to " + name + ".";
 
     // On phones and tablets, the share sheet is the reliable way to save a
     // file (Files, Mail, Drive…), notably from an installed app on iOS.
-    var file = null;
+    let file = null;
     try { file = new File([text], name, { type: "text/markdown" }); } catch (e) { /* old browsers */ }
-    var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     if (file && touch && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: "TICES Log" })
-        .then(function () { notify(done); })
-        .catch(function (err) {
+        .then(() => { notify(done); })
+        .catch(err => {
           if (err && err.name === "AbortError") return; // the user closed the sheet
           download(text, name);
           notify(done);
@@ -573,25 +568,25 @@
   }
 
   function download(text, name) {
-    var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.href = url;
     a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setTimeout(() => { URL.revokeObjectURL(url); }, 1000);
   }
 
   // --- Markdown import ----------------------------------------------------
   // Parses entries written as "## <datetime>" headings followed by
   // "- **Label:** value" items. Tolerant of extra prose and unknown keys.
   function parseMarkdown(text) {
-    var lines = text.replace(/\r\n/g, "\n").split("\n");
-    var result = [];
-    var current = null;
-    var lastField = null;
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const result = [];
+    let current = null;
+    let lastField = null;
 
     function pushCurrent() {
       if (current) result.push(current);
@@ -601,19 +596,19 @@
 
     // At most one leading space: indented lines are continuations, so a value
     // line that happens to look like "- **Image:** …" can't start a new field.
-    var fieldRe = /^ ?[-*]\s+\*\*([^:*]+):\*\*\s*(.*)$/;
-    var headingRe = /^##\s+(.+?)\s*$/;
+    const fieldRe = /^ ?[-*]\s+\*\*([^:*]+):\*\*\s*(.*)$/;
+    const headingRe = /^##\s+(.+?)\s*$/;
 
-    lines.forEach(function (line) {
-      var h = line.match(headingRe);
+    lines.forEach(line => {
+      const h = line.match(headingRe);
       if (h) {
         pushCurrent();
         current = { id: uid(), datetime: normalizeDate(h[1]) };
         return;
       }
-      var m = line.match(fieldRe);
+      const m = line.match(fieldRe);
       if (m && current) {
-        var field = FIELD_BY_LABEL[m[1].trim().toLowerCase()];
+        const field = FIELD_BY_LABEL[m[1].trim().toLowerCase()];
         if (field) {
           current[field.key] = m[2].trim();
           lastField = field.key;
@@ -630,20 +625,18 @@
     pushCurrent();
 
     // Keep only entries that carry at least one recognised field.
-    return result.filter(function (en) {
-      return FIELDS.some(function (f) { return (en[f.key] || "").trim(); });
-    });
+    return result.filter(en => FIELDS.some(f => (en[f.key] || "").trim()));
   }
 
   function normalizeDate(raw) {
-    var s = raw.trim();
+    const s = raw.trim();
     if (/undated/i.test(s)) return "";
     // "2026-06-23 14:30" -> "2026-06-23T14:30"
-    var m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/);
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/);
     if (m) return m[1] + (m[2] ? "T" + m[2] : "");
-    var d = new Date(s);
+    const d = new Date(s);
     if (!isNaN(d.getTime())) {
-      var pad = function (n) { return String(n).padStart(2, "0"); };
+      const pad = n => String(n).padStart(2, "0");
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
         "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
     }
@@ -651,19 +644,19 @@
   }
 
   function importMarkdown(text) {
-    var parsed = parseMarkdown(text);
+    const parsed = parseMarkdown(text);
     if (parsed.length === 0) {
       notify("No TICES entries were found in that file.", true);
       return;
     }
     // De-duplicate against existing entries by datetime + trigger.
-    var existingKeys = {};
-    entries.forEach(function (en) {
+    const existingKeys = {};
+    entries.forEach(en => {
       existingKeys[(en.datetime || "") + "|" + (en.trigger || "")] = true;
     });
-    var added = 0;
-    parsed.forEach(function (en) {
-      var key = (en.datetime || "") + "|" + (en.trigger || "");
+    let added = 0;
+    parsed.forEach(en => {
+      const key = (en.datetime || "") + "|" + (en.trigger || "");
       if (existingKeys[key]) return;
       existingKeys[key] = true;
       entries.push(sanitizeEntry(en));
@@ -671,7 +664,7 @@
     });
     save();
     render();
-    var skipped = parsed.length - added;
+    const skipped = parsed.length - added;
     notify("Imported " + plural(added, "entry", "entries") +
       (skipped ? "; " + plural(skipped, "duplicate", "duplicates") + " skipped" : "") + ".");
   }
@@ -679,25 +672,25 @@
   // --- Toolbar wiring ------------------------------------------------------
   document.getElementById("export-btn").addEventListener("click", exportMarkdown);
 
-  var importInput = document.getElementById("import-input");
-  document.getElementById("import-btn").addEventListener("click", function () {
+  const importInput = document.getElementById("import-input");
+  document.getElementById("import-btn").addEventListener("click", () => {
     importInput.click();
   });
-  importInput.addEventListener("change", function () {
-    var file = importInput.files && importInput.files[0];
+  importInput.addEventListener("change", () => {
+    const file = importInput.files && importInput.files[0];
     if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () { importMarkdown(String(reader.result || "")); };
-    reader.onerror = function () { notify("Couldn’t read that file.", true); };
+    const reader = new FileReader();
+    reader.onload = () => { importMarkdown(String(reader.result || "")); };
+    reader.onerror = () => { notify("Couldn’t read that file.", true); };
     reader.readAsText(file);
     importInput.value = "";
   });
 
-  document.getElementById("clear-btn").addEventListener("click", function () {
+  document.getElementById("clear-btn").addEventListener("click", () => {
     if (entries.length === 0) return;
     confirmAction("Delete all " + plural(entries.length, "entry", "entries") + "?",
       "Export first if you want a backup. This can’t be undone.", "Delete all")
-      .then(function (ok) {
+      .then(ok => {
         if (!ok) return;
         entries = [];
         save();
@@ -710,14 +703,14 @@
   // --- App updates --------------------------------------------------------
   // The version comes from <html data-version>; tools/check-version.mjs keeps
   // it in step with the service worker and the changelog.
-  var APP_VERSION = document.documentElement.getAttribute("data-version") || "";
-  var SEEN_KEY = "tices-log/seen-version";
-  var CHANGELOG_URL = "https://github.com/marcagba/tices-log/blob/main/CHANGELOG.md";
-  var updateBox = document.getElementById("app-update");
-  var reloading = false;
+  const APP_VERSION = document.documentElement.getAttribute("data-version") || "";
+  const SEEN_KEY = "tices-log/seen-version";
+  const CHANGELOG_URL = "https://github.com/marcagba/tices-log/blob/main/CHANGELOG.md";
+  const updateBox = document.getElementById("app-update");
+  let reloading = false;
 
   function updateAction(label, onClick) {
-    var b = document.createElement("button");
+    const b = document.createElement("button");
     b.type = "button";
     b.className = "text-btn";
     b.textContent = label;
@@ -728,15 +721,15 @@
   // Hiding the box with focus inside it would drop keyboard and screen
   // reader users at the top of the document; put them on the title instead.
   function hideUpdate() {
-    var hadFocus = updateBox.contains(document.activeElement);
+    const hadFocus = updateBox.contains(document.activeElement);
     updateBox.hidden = true;
     if (hadFocus) document.getElementById("app-title").focus();
   }
 
   function showUpdate(text, actions) {
     updateBox.querySelector(".app-update-text").textContent = text;
-    var holder = updateBox.querySelector(".app-update-actions");
-    holder.replaceChildren.apply(holder, actions);
+    const holder = updateBox.querySelector(".app-update-actions");
+    holder.replaceChildren(...actions);
     updateBox.hidden = false;
     announce(text);
   }
@@ -746,12 +739,12 @@
   // have entries but no stored version, so they do get it.
   function noteUpdated() {
     if (!APP_VERSION) return;
-    var seen = null;
+    let seen = null;
     try { seen = localStorage.getItem(SEEN_KEY); } catch (e) { /* ignore */ }
     if (seen === APP_VERSION) return;
     try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) { /* best effort */ }
     if (!seen && !entries.length) return;
-    var link = document.createElement("a");
+    const link = document.createElement("a");
     link.href = CHANGELOG_URL;
     link.textContent = "What’s new";
     showUpdate("Updated to version " + APP_VERSION + ".", [link, updateAction("Dismiss", hideUpdate)]);
@@ -763,7 +756,7 @@
   // tab already switched to the new version), Reload just reloads.
   function offerReload(worker) {
     showUpdate("A new version is ready.", [
-      updateAction("Reload", function () {
+      updateAction("Reload", () => {
         saveDraft();
         reloading = true;
         if (worker && worker.state === "installed") worker.postMessage({ type: "SKIP_WAITING" });
@@ -783,21 +776,21 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     // On a first visit nothing controls the page yet, and the first install
     // taking control is not an update.
-    var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (reloading) location.reload();
       // Another tab switched to the new version; this one still runs the old.
       else if (hadController) offerReload(null);
       hadController = true;
     });
-    window.addEventListener("load", function () {
+    window.addEventListener("load", () => {
       // updateViaCache "none": update checks never get sw.js from the HTTP cache.
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
-        var watched = null;
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+        let watched = null;
         function watch(worker) {
           if (!worker || worker === watched) return;
           watched = worker;
-          worker.addEventListener("statechange", function () {
+          worker.addEventListener("statechange", () => {
             // No controller: this is the first install, not an update.
             if (worker.state === "installed" && navigator.serviceWorker.controller) offerReload(worker);
           });
@@ -805,13 +798,13 @@
         if (reg.waiting && navigator.serviceWorker.controller) offerReload(reg.waiting);
         // A download may have started before register() resolved.
         watch(reg.installing);
-        reg.addEventListener("updatefound", function () { watch(reg.installing); });
+        reg.addEventListener("updatefound", () => watch(reg.installing));
         // An installed app can stay open for days: look for a new version
         // when it comes back to the foreground.
-        document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible") reg.update().catch(function () {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
         });
-      }).catch(function () {});
+      }).catch(() => {});
     });
   }
 })();

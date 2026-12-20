@@ -8,11 +8,11 @@
  *
  * VERSION must match index.html and the changelog; run
  * `node tools/check-version.mjs` before releasing. */
-var VERSION = "0.4.1";
-var CACHE = "tices-log-" + VERSION;
-var Q = "?v=" + VERSION;
-var PAGE = "./";
-var FILES = [
+const VERSION = "0.4.1";
+const CACHE = "tices-log-" + VERSION;
+const Q = "?v=" + VERSION;
+const PAGE = "./";
+const FILES = [
   "styles.css" + Q,
   "app.js" + Q,
   "manifest.webmanifest",
@@ -27,75 +27,70 @@ var FILES = [
 ];
 
 function fresh(url) {
-  return fetch(new Request(url, { cache: "reload" })).then(function (res) {
+  return fetch(new Request(url, { cache: "reload" })).then(res => {
     if (!res.ok) throw new Error(url + ": HTTP " + res.status);
     return res;
   });
 }
 
-self.addEventListener("install", function (event) {
-  var existed = false;
+self.addEventListener("install", event => {
+  let existed = false;
   event.waitUntil(
-    caches.has(CACHE).then(function (has) {
+    caches.has(CACHE).then(has => {
       existed = has;
       return caches.open(CACHE);
-    }).then(function (cache) {
+    }).then(cache => {
       // Right after a deploy, a CDN can still hand out the previous page.
       // Only accept the page that belongs to this release; otherwise the
       // install fails, the current release keeps working, and the browser
       // tries again on a later visit.
-      var page = fresh(PAGE).then(function (res) {
-        return res.clone().text().then(function (html) {
-          if (html.indexOf("styles.css" + Q) === -1) {
-            throw new Error("index.html is not release " + VERSION + " yet");
-          }
-          return cache.put(PAGE, res);
-        });
-      });
-      var files = Promise.all(FILES.map(function (url) {
-        return fresh(url).then(function (res) { return cache.put(url, res); });
+      const page = fresh(PAGE).then(res => res.clone().text().then(html => {
+        if (!html.includes("styles.css" + Q)) {
+          throw new Error("index.html is not release " + VERSION + " yet");
+        }
+        return cache.put(PAGE, res);
       }));
+      const files = Promise.all(FILES.map(url =>
+        fresh(url).then(res => cache.put(url, res))));
       return Promise.all([page, files]);
-    }).catch(function (err) {
+    }).catch(err => {
       // Don't leave half a release in storage. A cache that was already
       // there may belong to the running version, so it stays.
-      var cleanup = existed ? Promise.resolve() : caches.delete(CACHE);
-      return cleanup.then(function () { throw err; });
+      const cleanup = existed ? Promise.resolve() : caches.delete(CACHE);
+      return cleanup.then(() => { throw err; });
     })
   );
 });
 
 // The page asks the waiting release to take over when the person chooses
 // "Reload"; it never happens behind their back.
-self.addEventListener("message", function (event) {
+self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
-self.addEventListener("activate", function (event) {
+self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) {
-        return k.indexOf("tices-log-") === 0 && k !== CACHE;
-      }).map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(k => k.startsWith("tices-log-") && k !== CACHE)
+        .map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", function (event) {
-  var req = event.request;
-  var url = new URL(req.url);
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
 
   // "/" and "/index.html" are the same page. Anything not in this release's
   // cache (the sample .md, a file from an older page) goes to the network.
-  var isAppPage = req.mode === "navigate" &&
+  const isAppPage = req.mode === "navigate" &&
     (/\/$/.test(url.pathname) || /\/index\.html$/.test(url.pathname));
 
   event.respondWith(
-    caches.open(CACHE).then(function (cache) {
-      return cache.match(isAppPage ? PAGE : req).then(function (hit) {
-        return hit || fetch(req);
-      });
-    })
+    caches.open(CACHE)
+      .then(cache => cache.match(isAppPage ? PAGE : req))
+      .then(hit => hit || fetch(req))
   );
 });
