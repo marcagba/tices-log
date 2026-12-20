@@ -1,0 +1,90 @@
+# Publishes a version of the app: checks it, tags it, deploys the site to
+# GitHub Pages and creates the GitHub Release. Merging into main publishes
+# nothing; start this by hand from Actions → Release → Run workflow, on main.
+# See "Releasing a version" in the README.
+#
+# Running it again for a version already tagged on the same commit deploys it
+# again (for example after a failed deploy). It refuses a version already
+# tagged on another commit: bump the version first.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One release at a time, and never cancel one half-way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the tag, create the release
+      pages: write # deploy to Pages
+      id-token: write # required by deploy-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # with tags, to see whether this version is out already
+
+      - name: Check the version
+        id: version
+        run: |
+          version=$(sed -nE 's/^(const|let|var) VERSION = "([^"]+)".*/\2/p' sw.js)
+          node tools/check-version.mjs "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the changelog and write the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node tools/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
+
+      - name: Tag the release
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if existing=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}"); then
+            if [ "$existing" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG is already released, from commit $existing. Bump the version for a new release."
+              exit 1
+            fi
+            echo "$TAG already points at this commit: deploying it again."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Version ${TAG#v}"
+            git push origin "refs/tags/$TAG"
+          fi
+
+      # The site is the repository without its tooling.
+      - name: Collect the site
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          git ls-files -z -- . ':!:.github' ':!:tools' | xargs -0 cp --parents -t "$RUNNER_TEMP/site"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The $TAG release exists already."
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
