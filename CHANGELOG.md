@@ -18,6 +18,9 @@ Release workflow publishes it (see "Releasing a version" in the README).
   ([#11](https://github.com/marcagba/tices-log/issues/11)).
 - `tools/release-notes.mjs` checks that the changelog is ready for a version
   and prints that version's notes.
+- The tests are in the repository, in `tests/`. `node tests/run.mjs` runs them
+  in a real browser; see "Testing" in the README
+  ([#22](https://github.com/marcagba/tices-log/issues/22)).
 
 ## [0.4.1] - 2026-12-20
 
