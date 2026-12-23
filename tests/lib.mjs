@@ -38,10 +38,16 @@ export function axeSource() {
 }
 
 /* A tab in its own profile. The language is fixed because the tests read
- * dates. `errors` collects uncaught errors and console errors, which include
+ * dates, and motion is reduced because a click can miss a button while the
+ * page is still scrolling smoothly. `errors` collects uncaught errors and console errors, which include
  * anything the CSP blocks. */
 export async function openTab(browser, options = {}) {
-  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1100, height: 900 }, ...options });
+  const context = await browser.newContext({
+    locale: "en-US",
+    reducedMotion: "reduce",
+    viewport: { width: 1100, height: 900 },
+    ...options
+  });
   const page = await context.newPage();
   return { context, page, errors: collectErrors(page) };
 }
@@ -50,6 +56,11 @@ export function collectErrors(page, errors = []) {
   page.on("pageerror", err => errors.push(err.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   return errors;
+}
+
+// The text people can see: "" while the element is hidden.
+export async function visibleText(page, selector) {
+  return (await page.isVisible(selector)) ? page.textContent(selector) : "";
 }
 
 export function fontsLoad(page) {
@@ -76,9 +87,9 @@ const TYPES = {
 export async function startServer(root) {
   const base = resolve(root);
   const server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-    const file = join(base, path.endsWith("/") ? `${path}index.html` : path);
     try {
+      const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+      const file = join(base, path.endsWith("/") ? `${path}index.html` : path);
       if (!file.startsWith(base + sep)) throw new Error("outside the site");
       const body = readFileSync(file);
       res.writeHead(200, {

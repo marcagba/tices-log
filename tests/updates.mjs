@@ -3,18 +3,30 @@
  * does. See the comment at the top of sw.js for the rules being tested. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { collectErrors, copySite, fontsLoad, openTab, startServer, VERSION } from "./lib.mjs";
+import { collectErrors, copySite, fontsLoad, openTab, startServer, VERSION, visibleText } from "./lib.mjs";
 
 const cacheOf = version => `tices-log-${version}`;
 const controlled = page => page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 const cacheNames = page => page.evaluate(async () => (await caches.keys()).join(", "));
 const pageVersion = page => page.evaluate(() => document.documentElement.dataset.version);
-const stylesheet = page => page.getAttribute('link[rel="stylesheet"]', "href");
-const updateText = page => page.textContent("#app-update");
+const updateText = page => visibleText(page, "#app-update");
 const updateButton = (page, label) => page.locator("#app-update button", { hasText: label });
 
-async function runs(page, version) {
-  return (await pageVersion(page)) === version && (await stylesheet(page)) === `styles.css?v=${version}`;
+/* The releases found in what the page received: the page itself, its script
+ * and its styles, and an icon whose name doesn't change between releases.
+ * `releases` marks each file; a page that mixes two gives two versions. */
+async function versionsIn(page) {
+  const versions = await page.evaluate(async () => {
+    const [cache] = await caches.keys();
+    const icon = await (await (await caches.open(cache)).match("icons/icon.svg")).text();
+    return [
+      document.documentElement.dataset.version,
+      document.documentElement.dataset.script,
+      getComputedStyle(document.documentElement).getPropertyValue("--release").trim().replaceAll('"', ""),
+      icon.match(/<!-- release (\S+) -->/)?.[1]
+    ];
+  });
+  return [...new Set(versions)].join(" and ");
 }
 
 // Looks for a new version, and waits until it is ready or was refused.
@@ -103,10 +115,27 @@ async function releases({ browser, check, site, url }) {
   };
   const releaseWorker = (from, to) => edit("sw.js", `VERSION = "${from}"`, `VERSION = "${to}"`);
   const releasePage = (from, to) => edit("index.html", from, to);
+  // Makes each file say which release it belongs to. See `versionsIn`.
+  const originals = Object.fromEntries(["app.js", "styles.css", "icons/icon.svg"]
+    .map(file => [file, readFileSync(join(site, file), "utf8")]));
+  const releaseFiles = version => {
+    const marks = {
+      "app.js": `document.documentElement.dataset.script = "${version}";`,
+      "styles.css": `:root { --release: "${version}"; }`,
+      "icons/icon.svg": `<!-- release ${version} -->`
+    };
+    for (const [file, mark] of Object.entries(marks)) writeFileSync(join(site, file), `${originals[file]}\n${mark}\n`);
+  };
+  const checkRuns = async (name, tab, version) => {
+    const versions = await versionsIn(tab);
+    check(name, versions === version, versions);
+  };
 
+  releaseFiles(VERSION);
   const { context, page, errors } = await openTab(browser);
   await page.goto(url);
   await controlled(page);
+  await checkRuns("first release: every file belongs to it", page, VERSION);
   await page.fill("#f-trigger", "an entry");
   await page.click("#submit-btn");
 
@@ -118,11 +147,12 @@ async function releases({ browser, check, site, url }) {
 
   // The page catches up. A second tab is open on the old version too.
   releasePage(VERSION, second);
+  releaseFiles(second);
   check("new sw.js with the new page: ready", (await lookForUpdate(page)) === "ready");
   await waitForUpdateLine(page);
   check("the app offers to reload",
     /A new version is ready/.test(await updateText(page)) && (await updateButton(page, "Reload").isVisible()));
-  check("nothing changes until then", await runs(page, VERSION));
+  check("nothing changes until then", (await pageVersion(page)) === VERSION);
   const other = await context.newPage();
   collectErrors(other, errors);
   await other.goto(url);
@@ -131,7 +161,7 @@ async function releases({ browser, check, site, url }) {
 
   await page.fill("#f-trigger", "typed before reloading");
   await Promise.all([page.waitForEvent("load"), updateButton(page, "Reload").click()]);
-  check("Reload: the new version, with its own files", await runs(page, second));
+  await checkRuns("Reload: every file belongs to the new version", page, second);
   check("Reload: unsaved text is kept", (await page.inputValue("#f-trigger")) === "typed before reloading");
   check("Reload: says which version it is",
     (await updateText(page)).includes(`Updated to version ${second}.`) && (await page.locator("#app-update a", { hasText: "What’s new" }).isVisible()));
@@ -142,13 +172,28 @@ async function releases({ browser, check, site, url }) {
   check("second tab: still on the old version, still offers to reload",
     (await pageVersion(other)) === VERSION && (await updateButton(other, "Reload").isVisible()));
   await Promise.all([other.waitForEvent("load", { timeout: 5000 }).catch(() => {}), updateButton(other, "Reload").click()]);
-  check("second tab: Reload moves it to the new version", await runs(other, second));
+  await checkRuns("second tab: Reload moves it to the new version", other, second);
   await other.close();
 
   // "Later", then the app is closed and opened again.
   releaseWorker(second, third);
   releasePage(second, third);
-  await lookForUpdate(page);
+  releaseFiles(third);
+  // Chromium also looks for one by itself after a page load, so a new version
+  // turning up wouldn't prove that the app asked.
+  const asked = await page.evaluate(() => {
+    const { prototype } = ServiceWorkerRegistration;
+    const { update } = prototype;
+    let calls = 0;
+    prototype.update = function () {
+      calls++;
+      return update.call(this);
+    };
+    document.dispatchEvent(new Event("visibilitychange"));
+    prototype.update = update;
+    return calls;
+  });
+  check("coming back to the app looks for a new version", asked === 1, `${asked} requests`);
   await waitForUpdateLine(page);
   await updateButton(page, "Later").focus();
   await page.keyboard.press("Enter");
@@ -158,7 +203,7 @@ async function releases({ browser, check, site, url }) {
   const relaunched = await context.newPage();
   collectErrors(relaunched, errors);
   await relaunched.goto(url);
-  check("the next launch runs the new version", await runs(relaunched, third));
+  await checkRuns("the next launch runs the new version", relaunched, third);
 
   // A tab open since a first visit has no earlier version to compare with.
   const first = await openTab(browser);
@@ -167,6 +212,7 @@ async function releases({ browser, check, site, url }) {
   check("first visit: the first install is not an update", await first.page.isHidden("#app-update"));
   releaseWorker(third, fourth);
   releasePage(third, fourth);
+  releaseFiles(fourth);
   await lookForUpdate(first.page);
   await waitForUpdateLine(first.page);
   check("first visit: the next version is offered", /A new version is ready/.test(await updateText(first.page)));

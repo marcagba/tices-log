@@ -17,7 +17,7 @@ function changelog({ unreleased = "", heading = "## [1.2.3] - 2026-01-02", notes
 export default async function ({ check, tmp }) {
   copySite(tmp);
   const run = (tool, ...args) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [join(tmp, "tools", tool), ...args], { encoding: "utf8" });
+    const { status, stdout, stderr } = spawnSync(process.execPath, [join(tmp, "tools", tool), ...args], { encoding: "utf8", timeout: 30_000 });
     return { status, stdout, stderr };
   };
 

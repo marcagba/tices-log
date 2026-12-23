@@ -1,5 +1,5 @@
-/* axe-core on the page with entries, in light and dark, on a desktop and a
- * phone; then forced colours and reduced motion. An automated check finds only
+/* axe-core in light and dark, on a desktop and a phone, with entries and each
+ * kind of message on screen; then forced colours and reduced motion. An automated check finds only
  * part of the problems: it doesn't replace trying the keyboard and a screen
  * reader. */
 import { axeSource, openTab, SAMPLE } from "./lib.mjs";
@@ -11,16 +11,32 @@ export default async function ({ browser, check, url }) {
   const axe = axeSource();
   for (const colorScheme of ["light", "dark"]) {
     for (const [size, viewport] of Object.entries(SIZES)) {
-      const { page } = await openTab(browser, { colorScheme, viewport });
+      const { context, page } = await openTab(browser, { colorScheme, viewport });
+      // `selectors` must be on screen, or the scan would prove nothing.
+      const scan = async (state, ...selectors) => {
+        const missing = [];
+        for (const selector of selectors) {
+          if (!(await page.locator(selector).first().isVisible())) missing.push(`${selector} is not on screen`);
+        }
+        const violations = await page.evaluate(async rules => {
+          const result = await window.axe.run(document, { runOnly: rules });
+          return result.violations.map(v => `${v.id}: ${v.help}, at ${v.nodes.map(node => node.target.join(" ")).join("; ")}`);
+        }, RULES);
+        const problems = [...missing, ...violations];
+        check(`axe: ${colorScheme}, ${size}, ${state}`, problems.length === 0, problems.join(" | "));
+      };
+
+      // As if an earlier version had run here, for the "Updated to" line.
+      await context.addInitScript(() => localStorage.setItem("tices-log/seen-version", "0.0.0"));
       await page.goto(url);
       await page.setInputFiles("#import-input", SAMPLE);
       await page.waitForTimeout(300);
       await page.evaluate(axe);
-      const violations = await page.evaluate(async rules => {
-        const result = await window.axe.run(document, { runOnly: rules });
-        return result.violations.map(v => `${v.id}: ${v.help}, at ${v.nodes.map(node => node.target.join(" ")).join("; ")}`);
-      }, RULES);
-      check(`axe: ${colorScheme}, ${size}`, violations.length === 0, violations.join(" | "));
+      await scan("entries and messages", "#entries .entry", "#notice", "#app-update");
+      await page.click("#submit-btn");
+      await scan("form error", "#form-error");
+      await page.locator("#entries .entry .delete").first().click();
+      await scan("dialog", "#confirm-dialog");
     }
   }
 

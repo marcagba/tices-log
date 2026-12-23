@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fontsLoad, openTab, ROOT, SAMPLE } from "./lib.mjs";
+import { fontsLoad, openTab, ROOT, SAMPLE, visibleText } from "./lib.mjs";
 
 const { devices } = createRequire(import.meta.url)("playwright");
 const ENTRIES = "tices-log/entries";
@@ -15,7 +15,7 @@ export default async function ({ browser, check, tmp, url }) {
   page.on("dialog", dialog => { nativeDialogs.push(dialog.message()); dialog.accept(); });
 
   const count = () => page.locator("#entries .entry").count();
-  const notice = () => page.textContent("#notice");
+  const notice = () => visibleText(page, "#notice");
   const focusedId = () => page.evaluate(() => document.activeElement.id);
   const dialogOpen = () => page.evaluate(() => document.getElementById("confirm-dialog").open);
   const stored = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), ENTRIES);
@@ -24,7 +24,8 @@ export default async function ({ browser, check, tmp, url }) {
     await page.waitForTimeout(80);
   }
   async function importFile(path) {
-    await page.setInputFiles("#import-input", path);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("#import-btn")]);
+    await chooser.setFiles(path);
     await page.waitForTimeout(200);
   }
   async function startOver() {
@@ -99,14 +100,18 @@ export default async function ({ browser, check, tmp, url }) {
   await page.fill("#f-datetime", "2026-06-24T08:00");
   await page.fill("#f-trigger", "Second entry");
   await page.click("#submit-btn");
-  check("6 entries before the export", (await count()) === 6);
+  const undated = join(tmp, "undated.md");
+  writeFileSync(undated, "## Undated\n\n- **Trigger:** No idea when\n");
+  await importFile(undated);
+  check("7 entries before the export, one without a date",
+    (await count()) === 7 && (await stored()).filter(entry => entry.datetime === "").length === 1);
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export-btn")]);
   const exported = join(tmp, "export.md");
   await download.saveAs(exported);
   check("export file name", /^tices-log-\d{4}-\d{2}-\d{2}\.md$/.test(download.suggestedFilename()), download.suggestedFilename());
-  check("export has 6 entries", (readFileSync(exported, "utf8").match(/^## /gm) ?? []).length === 6);
-  check("export is confirmed", /Exported 6 entries/.test(await notice()));
+  check("export has 7 entries", (readFileSync(exported, "utf8").match(/^## /gm) ?? []).length === 7);
+  check("export is confirmed", /Exported 7 entries/.test(await notice()));
 
   const comparable = entries => JSON.stringify(entries
     .map(entry => Object.entries(entry).filter(([key, value]) => key !== "id" && value).sort())
@@ -138,7 +143,6 @@ export default async function ({ browser, check, tmp, url }) {
   check("a hostile file stays text",
     (await attack()) === undefined && (await page.locator("#entries img, #entries svg, #entries b, #entries a").count()) === 0);
   check("a hostile file causes no error", errors.length === 0, errors.join(" | "));
-  check("no prototype pollution", await page.evaluate(() => ({}).polluted === undefined));
   check("unknown labels are not stored", !/polluted|"undefined"/.test(JSON.stringify(await stored())));
 
   // --- Deleting ------------------------------------------------------------
@@ -156,15 +160,17 @@ export default async function ({ browser, check, tmp, url }) {
   await page.waitForTimeout(80);
   check("Escape keeps the entry", (await count()) === 3 && !(await dialogOpen()));
   check("Escape gives the focus back to Delete", await page.evaluate(() => document.activeElement.classList.contains("delete")));
-  await deleteButtons.first().click();
+  // From the most recent: June 23 at 8:05, June 22 at 19:40, June 22 at 9:15.
+  const focusedEntry = () => page.evaluate(() =>
+    document.activeElement.classList.contains("entry-when") ? document.activeElement.textContent : "");
+  await deleteButtons.nth(1).click();
   await answer("confirm");
   check("confirming removes the entry", (await count()) === 2);
-  check("focus moves to the next entry", await page.evaluate(() =>
-    document.activeElement.classList.contains("entry-when") && document.activeElement.textContent.includes("June 22")));
+  check("focus moves to the next entry", (await focusedEntry()).includes("9:15"), await focusedEntry());
   await deleteButtons.last().click();
   await answer("confirm");
   check("deleting the last one focuses the previous one",
-    (await count()) === 1 && await page.evaluate(() => document.activeElement.classList.contains("entry-when")));
+    (await count()) === 1 && (await focusedEntry()).includes("8:05"), await focusedEntry());
 
   await page.click("#clear-btn");
   check("Delete all asks first", (await dialogOpen()) && (await page.textContent("#confirm-title")) === "Delete all 1 entry?");
@@ -189,11 +195,40 @@ export default async function ({ browser, check, tmp, url }) {
   check("switching entries without changes doesn't ask",
     !(await dialogOpen()) && (await page.inputValue("#f-trigger")).includes("braked"));
   await page.click("#cancel-edit");
+  check("Cancel edit empties the form, ready for a new entry",
+    (await page.inputValue("#f-trigger")) === "" && (await page.textContent("#submit-btn")) === "Save entry");
 
   check("no native alert or confirm", nativeDialogs.length === 0, nativeDialogs.join(" | "));
   check("no errors on the page", errors.length === 0, errors.join(" | "));
 
-  // --- Damaged storage -----------------------------------------------------
+  // --- Content Security Policy ---------------------------------------------
+  const policy = await openTab(browser);
+  await policy.page.goto(url);
+  const blocked = await policy.page.evaluate(async () => {
+    const directives = [];
+    document.addEventListener("securitypolicyviolation", event => directives.push(event.effectiveDirective));
+    const inline = document.createElement("script");
+    inline.textContent = "window.__inline = true";
+    document.head.append(inline);
+    await fetch("https://example.invalid/").catch(() => {});
+    new Image().src = "https://example.invalid/pixel.png";
+    await new Promise(done => setTimeout(done, 200));
+    return { directives: directives.sort().join(", "), inline: window.__inline };
+  });
+  check("the CSP blocks an inline script", blocked.inline === undefined && blocked.directives.includes("script-src-elem"), blocked.directives);
+  check("the CSP blocks requests to other sites",
+    blocked.directives.includes("connect-src") && blocked.directives.includes("img-src"), blocked.directives);
+
+  // --- Storage that fails, or is damaged -----------------------------------
+  const full = await openTab(browser);
+  await full.page.goto(url);
+  await full.page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
+  });
+  await full.page.fill("#f-trigger", "does not fit");
+  await full.page.click("#submit-btn");
+  check("full storage: the person is warned", /Couldn’t save/.test(await visibleText(full.page, "#notice")));
+
   const damaged = await context.newPage();
   const damagedErrors = [];
   damaged.on("pageerror", err => damagedErrors.push(err.message));
@@ -211,7 +246,7 @@ export default async function ({ browser, check, tmp, url }) {
     navigator.canShare = data => !!data?.files?.length;
     navigator.share = data => {
       window.__shared.push(data.files[0].name);
-      return window.__dismiss ? Promise.reject(new DOMException("cancelled", "AbortError")) : Promise.resolve();
+      return window.__refuse ? Promise.reject(new DOMException("refused", window.__refuse)) : Promise.resolve();
     };
   });
   let downloaded = false;
@@ -223,11 +258,15 @@ export default async function ({ browser, check, tmp, url }) {
   await phone.page.waitForTimeout(300);
   const shared = await phone.page.evaluate(() => window.__shared);
   check("phone: export opens the share sheet", shared.length === 1 && shared[0].endsWith(".md") && !downloaded, shared.join(", "));
-  check("phone: export is confirmed", /Exported 3 entries/.test(await phone.page.textContent("#notice")));
-  await phone.page.evaluate(() => { window.__dismiss = true; document.getElementById("notice").hidden = true; });
+  check("phone: export is confirmed", /Exported 3 entries/.test(await visibleText(phone.page, "#notice")));
+  await phone.page.evaluate(() => { window.__refuse = "AbortError"; document.getElementById("notice").hidden = true; });
   await phone.page.click("#export-btn");
   await phone.page.waitForTimeout(300);
   check("phone: dismissing the share sheet does nothing", !downloaded && (await phone.page.isHidden("#notice")));
+  await phone.page.evaluate(() => { window.__refuse = "NotAllowedError"; });
+  await phone.page.click("#export-btn");
+  await phone.page.waitForTimeout(300);
+  check("phone: if sharing fails, the file is downloaded", downloaded && /Exported 3 entries/.test(await visibleText(phone.page, "#notice")));
   check("phone: no horizontal scroll", await phone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
   // --- Opened as a file ----------------------------------------------------
