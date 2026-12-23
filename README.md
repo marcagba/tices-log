@@ -75,7 +75,8 @@ export now and then — the browser’s storage is the only copy.
 
 It’s plain static files, deployed as-is by the Release workflow (see
 [Releasing a version](#releasing-a-version)): the site is the repository
-without `.github/`, `tools/` and the notes for coding agents (`AGENTS.md`).
+without `.github/`, `tools/`, `tests/` and the notes for coding agents
+(`AGENTS.md`).
 
 1. **Settings → Pages → Build and deployment → Source:** *GitHub Actions*.
    Merging into `main` then publishes nothing; the site changes only when the
@@ -127,6 +128,37 @@ spaces. Try importing [`sample-log.md`](./sample-log.md) to see it in action.
 ## Changelog
 
 What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Testing
+
+The app has no dependencies, and running it needs none. The tests do: they
+drive a real browser (Chromium) with Playwright, and check accessibility with
+axe-core. Nothing in the repository declares them, so install them once,
+without saving:
+
+```sh
+npm install --no-save playwright axe-core
+npx playwright install chromium
+```
+
+Then run everything, or only some suites:
+
+```sh
+node tests/run.mjs                 # everything
+node tests/run.mjs updates tools   # only these
+node tests/run.mjs --verbose       # list the checks that pass too
+```
+
+- `app`: entries, search, export and import, dialogs, hostile files, phones,
+  opening `index.html` as a file.
+- `drafts`: the unsaved entry, and long logs.
+- `updates`: offline use, and moving from one release to the next.
+- `accessibility`: axe-core in light and dark, on a desktop and a phone;
+  forced colours; reduced motion.
+- `tools`: the release checks in `tools/` (this one needs no browser).
+
+They only cover Chromium. Safari, installing on an iPhone, the real share
+sheet and screen readers are still checked by hand.
 
 ## Releasing a version
 

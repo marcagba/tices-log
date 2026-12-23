@@ -20,8 +20,9 @@ no dependencies. Entries stay in the browser and round-trip as Markdown.
   - Every control has a visible label and works with the keyboard.
   - Status messages go through `announce()` / `notify()`.
   - Focus moves somewhere sensible when the element holding it goes away.
-- Test in a real browser, served over http and opened from `file://`. Report
-  results as they are, including what wasn't run.
+- Run `node tests/run.mjs` before saying something works, and add a check for
+  what you change. Report results as they are, including what wasn't run: the
+  tests only cover Chromium, and the owner mainly uses Safari on an iPhone.
 - The owner merges (squash only), tags, deletes branches and changes
   settings.
 
@@ -36,6 +37,7 @@ no dependencies. Entries stay in the browser and round-trip as Markdown.
   of `sw.js` and README "Installing it as an app".
 - **Change import or export**: read README "Markdown format". Keep the labels
   in `FIELDS` stable, so old exports keep importing.
+- **Run or change the tests**: read README "Testing".
 - **Prepare a release**: read README "Releasing a version" and run
   `node tools/release-notes.mjs X.Y.Z`.
 - **Add a file or folder that isn't part of the site**: exclude it in the
